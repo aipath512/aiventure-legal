@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.11 - 2026-11-30 (v3.11: '*' next to every AiVenture price + '* Prețurile sunt fără TVA.' under the offer)
 // LEGAL + RETEA WORKER v3.10 - 2026-11-30 (v3.10: 'fără TVA' next to every AiVenture price on aiventure.ro; v3.9: GDPR on /legal/)
 // LEGAL + RETEA WORKER v3.9 - 2026-11-30 (v3.9, lot 1 = aiventure.ro: '+ TVA' / 'fără TVA' removed next to prices; GDPR banner also on /legal/ and /legal/eu-ai-act/)
 // previous: LEGAL + RETEA WORKER v3.1 - 2026-11-30 (v3.1: every Offer aligned on one pattern, offers without price removed, no duplicate offers)
@@ -693,7 +694,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.10';
+const RETEA_VERSION = 'v3.11';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -807,30 +808,47 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
   return html;
 }
 
-// v3.10 (owner decision 30 Nov 2026, 20:05: "fără TVA" written next to EVERY AiVenture price, everywhere).
-// Lot 1 = aiventure.ro only. Text nodes only (never <script>/<style>/attributes). "+ TVA" -> "fără TVA";
-// a price with no VAT mention gets " fără TVA"; 0 (free) is left alone. Pages with client examples
-// (/intentii/, /blog/) are not touched: those prices belong to other firms. "Cod TVA", "CUI/TVA" stay untouched.
+// v3.11 (owner decision 30 Nov 2026, 20:10): an asterisk next to every AiVenture price, and under the offer
+// ONE note "* Prețurile sunt fără TVA." (under each <section> that holds marked prices; otherwise at the end of the page).
+// Lot 1 = aiventure.ro only. "+ TVA" / "fără TVA" next to a price -> "*". 0 (free), old crossed-out price and exchange
+// rate are left alone. Client example pages (/intentii/, /blog/) are not touched. "Cod TVA", "CUI/TVA" stay untouched.
 const VAT_CLEAN_HOSTS = new Set(['aiventure.ro']);
 const VAT_SKIP_PATHS = [/^\/intentii\//, /^\/blog\//];
-const T = '(?:<[^>]+>|\\s)*'; // tags or spaces between the parts of a price (ex. "3,99 €<small>/lună</small>")
-const PRICE_RE = new RegExp('(\\d{1,3}(?:[ .\\u00a0]\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&#259;|apel|raport))?)(?!' + T + '(?:fără|f&#259;r&#259;)\\s*TVA|' + T + '=)', 'g');
+const VAT_MARK = '<sup class="aiv-vat">*</sup>';
+const VAT_NOTE = '<p class="aiv-vat-note" style="margin:14px 0 0;font-size:13px;opacity:.8">* Prețurile sunt fără TVA.</p>';
+const T = '(?:<[^>]+>|\\s)*';
+const NUM = '(\\d{1,3}(?:[ .\\u00a0]\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+const UNIT = '(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&#259;|apel|raport))?)';
+const PRICE_RE = new RegExp(NUM + UNIT + '(' + T + '(?:\\+\\s*TVA\\b|(?:fără|f&#259;r&#259;)\\s*TVA\\b))?(?!' + T + '=)', 'g');
 function cleanVat(html, stats, path) {
   if (VAT_SKIP_PATHS.some(r => r.test(path || '/'))) return html;
-  return html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
+  html = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
     if (i % 2) return part; // scripts and styles: untouched
-    const b = part;
-    part = part.replace(/\s*\+\s*TVA\b/g, ' fără TVA');
-    part = part.replace(PRICE_RE, (all, num, unit, per, off, str) => {
+    return part.replace(PRICE_RE, (all, num, unit, per, vat, off, str) => {
       const before = str.slice(Math.max(0, off - 40), off);
-      if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;            // inside a tag attribute
-      if (/^0+(?:[.,]0+)?$/.test(num.replace(/[ . ]/g, ''))) return all;         // free
-      if (/(?:în loc de|curs(?:ul)?(?: fix)?|=)\s*(?:<[^>]+>|\s)*$/i.test(before)) return all; // old price / exchange rate
-      return all + ' fără TVA';
+      if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;                        // inside a tag attribute
+      if (/^0+(?:[.,]0+)?$/.test(num.replace(/[ . ]/g, ''))) return all;                     // free
+      if (/(?:în loc de|curs(?:ul)?(?: fix)?|=)\s*(?:<[^>]+>|\s)*$/i.test(before)) return all;     // old price / exchange rate
+      stats.vat++;
+      return num + unit + per + VAT_MARK;
     });
-    if (part !== b) stats.vat++;
-    return part;
   }).join('');
+  if (!stats.vat) return html;
+  // one note under each <section> that contains marked prices; prices outside any section -> one note at the end
+  const out = []; let pos = 0; let orphan = false;
+  const re = /<sup class="aiv-vat">\*<\/sup>/g; let m; const closes = new Set();
+  while ((m = re.exec(html))) {
+    const c = html.indexOf('</section>', m.index);
+    const o = html.lastIndexOf('<section', m.index);
+    if (c !== -1 && o !== -1) closes.add(c); else orphan = true;
+  }
+  for (const c of [...closes].sort((x, y) => x - y)) { out.push(html.slice(pos, c), VAT_NOTE); pos = c; }
+  out.push(html.slice(pos));
+  html = out.join('');
+  if (orphan) html = html.includes('id="aiventure-legal-strip"')
+    ? html.replace(/(<style>#aiventure-legal-strip)/, VAT_NOTE + '$1')
+    : html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => VAT_NOTE + '</body>');
+  return html;
 }
 const gdprTags = (host) => '<script src="' + GDPR_ORIGIN + '/gdpr.js" data-site="' + host + '" data-lang="auto" data-accent="#f5c518" data-privacy-url="/legal/#privacy" defer></script>'
   + '<script src="' + GDPR_ORIGIN + '/stats.js" data-site="' + host + '" data-scope="all" defer></script>';
