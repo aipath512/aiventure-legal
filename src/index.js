@@ -1,10 +1,11 @@
-// LEGAL + RETEA WORKER v3.0 - 2026-11-30
+// LEGAL + RETEA WORKER v3.1 - 2026-11-30 (v3.1: every Offer aligned on one pattern, offers without price removed, no duplicate offers)
 // Change vs v2.4 (owner decision 30 Nov 2026: ONE Worker per domain does everything, once for all sites):
 //  - Besides /legal/*, this Worker can now own the route <domain>/* . On every HTML page of a network domain it:
 //      1. schema.org: removes every copy of the AiVenture Organization (any @id, any spelling) and injects ONE canonical
 //         node https://5thelement.ai/#organization (CUI, VAT, EUID, ONRC, address, sameAs); references point to that @id;
-//      2. prices for Google: every Offer / AggregateOffer on the page gets seller = that @id; prices are NEVER invented,
-//         only the ones the page already declares are kept (B2B, without VAT mention);
+//      2. prices for Google: EVERY Offer on EVERY site aligned on ONE pattern (normOffer: name, url, price, currency,
+//         priceSpecification valueAddedTaxIncluded:false, availability, seller + provider = that @id). Prices are NEVER
+//         invented: an offer without a price on the page is removed from schema.org;
 //      3. visible text: "Pustnicul" -> "Pustnicu" (ONRC certificate), "AiVenture SRL" -> "AiVenture S.R.L.";
 //      4. footer: the legal strip + EU AI Act row, if the page does not have it already;
 //      5. GDPR: the consent banner + visit counter from gdpr.aiventure.ro, if the page does not have them already.
@@ -690,7 +691,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.0';
+const RETEA_VERSION = 'v3.1';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -704,39 +705,81 @@ const isAiventureOrg = (n) => {
   const names = [n.name, n.legalName, n.alternateName].flat().filter(Boolean).join(' ');
   return /aiventure/i.test(names) || String(n.taxID || n.vatID || '').includes('51415878');
 };
-// Walk any JSON-LD value: AiVenture org copies -> {"@id": ORG_ID}; offers -> seller = ORG_ID.
-function fixNode(v, stats) {
-  if (Array.isArray(v)) return v.map(x => fixNode(x, stats));
-  if (!v || typeof v !== 'object') return v;
-  if (isAiventureOrg(v)) { stats.org++; return { '@id': ORG_ID }; }
-  const out = {};
-  for (const [k, x] of Object.entries(v)) out[k] = fixNode(x, stats);
-  const types = [].concat(out['@type'] || []);
-  if (types.includes('Offer') || types.includes('AggregateOffer')) {
-    if (!out.seller && !out.offeredBy) { out.seller = { '@id': ORG_ID }; stats.offer++; }
+// Walk any JSON-LD value: AiVenture org copies -> {"@id": ORG_ID}; every Offer aligned on ONE pattern (normOffer).
+const isOfferType = (v) => { const t = [].concat(v['@type'] || []); return t.includes('Offer') || t.includes('AggregateOffer'); };
+// ONE pattern for every offer on every site (model: aiventure.ro/servicii-geo/ GEO-01):
+//   name, url, price, priceCurrency, priceSpecification{price, priceCurrency, valueAddedTaxIncluded:false},
+//   availability, seller=ORG, itemOffered{@type, name, provider=ORG} (+ areaServed România on RO sites).
+// Prices are NEVER invented: an offer without a price on the page is removed from schema.org (Google rejects it).
+function normOffer(o, ctx, stats) {
+  const ps = o.priceSpecification && typeof o.priceSpecification === 'object' && !Array.isArray(o.priceSpecification) ? o.priceSpecification : null;
+  const isAgg = [].concat(o['@type'] || []).includes('AggregateOffer');
+  let price = o.price ?? (ps && ps.price);
+  const currency = o.priceCurrency || (ps && ps.priceCurrency);
+  if (isAgg && price == null) price = o.lowPrice;
+  if (price == null || price === '' || !currency) { stats.dropped++; return null; }
+  const item = o.itemOffered && typeof o.itemOffered === 'object' && !Array.isArray(o.itemOffered) ? { ...o.itemOffered } : null;
+  const name = o.name || (item && item.name) || ctx.parentName;
+  if (!name) { stats.dropped++; return null; }
+  const out = { ...o, '@type': isAgg ? 'AggregateOffer' : 'Offer', name };
+  if (!isAgg) out.price = Number.isFinite(Number(price)) ? Number(price) : price;
+  out.priceCurrency = currency;
+  out.priceSpecification = { ...(ps || {}), '@type': (ps && ps['@type']) || 'PriceSpecification',
+    price: ps && ps.price != null ? ps.price : out.price ?? price, priceCurrency: currency, valueAddedTaxIncluded: false };
+  if (!out.url) out.url = ctx.pageUrl;
+  if (!out.availability) out.availability = 'https://schema.org/InStock';
+  out.seller = { '@id': ORG_ID };
+  delete out.offeredBy;
+  if (item || !ctx.parentName) {
+    const it = item || { '@type': 'Service', name };
+    if (!it['@type']) it['@type'] = 'Service';
+    delete it.offers; // the outer offer already carries the price: no second copy of the same offer
+    if (!it.name) it.name = name;
+    const tt = [].concat(it['@type']);
+    if (!tt.includes('Product') && !it.provider) it.provider = { '@id': ORG_ID };
+    if (ctx.lang === 'ro' && !it.areaServed && !tt.includes('Product')) it.areaServed = { '@type': 'Country', name: 'România' };
+    out.itemOffered = it;
   }
+  stats.offer++;
   return out;
 }
-function fixLd(text, stats) {
+function fixNode(v, stats, ctx) {
+  if (Array.isArray(v)) return v.map(x => fixNode(x, stats, ctx)).filter(x => x !== null);
+  if (!v || typeof v !== 'object') return v;
+  if (isAiventureOrg(v)) { stats.org++; return { '@id': ORG_ID }; }
+  const childCtx = { ...ctx, parentName: (!isOfferType(v) && typeof v.name === 'string') ? v.name : ctx.parentName };
+  const out = {};
+  for (const [k, x] of Object.entries(v)) {
+    const r = fixNode(x, stats, childCtx);
+    if (r === null || (Array.isArray(r) && Array.isArray(x) && x.length && !r.length)) continue;
+    out[k] = r;
+  }
+  if (isOfferType(out)) return normOffer(out, ctx, stats);
+  return out;
+}
+function fixLd(text, stats, ctx) {
   let j;
   try { j = JSON.parse(text); } catch (e) { return null; } // invalid JSON-LD: leave it as it is
   const isTopOrg = (n) => isAiventureOrg(n);
   if (Array.isArray(j)) {
     const kept = j.filter(n => { if (isTopOrg(n)) { stats.org++; return false; } return true; });
-    return kept.length ? JSON.stringify(fixNode(kept, stats)) : '';
+    const r = fixNode(kept, stats, ctx); return r.length ? JSON.stringify(r) : '';
   }
   if (j && Array.isArray(j['@graph'])) {
     const graph = j['@graph'].filter(n => { if (isTopOrg(n)) { stats.org++; return false; } return true; });
-    if (!graph.length) return '';
-    return JSON.stringify({ ...j, '@graph': fixNode(graph, stats) });
+    const g = fixNode(graph, stats, ctx);
+    if (!g.length) return '';
+    return JSON.stringify({ ...j, '@graph': g });
   }
   if (isTopOrg(j)) { stats.org++; return ''; }
-  return JSON.stringify(fixNode(j, stats));
+  const r = fixNode(j, stats, ctx);
+  return r === null ? '' : JSON.stringify(r);
 }
-function retouchHtml(html, host, firm, stats) {
+function retouchHtml(html, host, firm, stats, pageUrl) {
+  const ctx = { pageUrl: pageUrl || 'https://' + host + '/', lang: LANG_BY_HOST[host] || 'en', parentName: null };
   // 1+2. schema.org
   html = html.replace(/<script([^>]*type=["']application\/ld\+json["'][^>]*)>([\s\S]*?)<\/script>/gi, (all, attrs, body) => {
-    const fixed = fixLd(body, stats);
+    const fixed = fixLd(body, stats, ctx);
     if (fixed === null) return all;
     if (fixed === '') return '';
     return '<script' + attrs + '>' + fixed.replace(/</g, '\\u003c') + '</script>';
@@ -776,11 +819,12 @@ async function retea(request, env, host) {
   try { html = await res.text(); } catch (e) { return fetch(request); }
   try {
     const firm = await loadFirm(env);
-    const stats = { org: 0, offer: 0, text: 0, footer: 0, gdpr: 0 };
-    const out = retouchHtml(html, host, firm, stats);
+    const stats = { org: 0, offer: 0, dropped: 0, text: 0, footer: 0, gdpr: 0 };
+    const u = new URL(request.url);
+    const out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
     const h = new Headers(res.headers);
     h.delete('content-length'); h.delete('content-encoding');
-    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' text=' + stats.text + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
+    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
     return new Response(out, { status: 200, headers: h });
   } catch (e) {
     return new Response(html, res);
