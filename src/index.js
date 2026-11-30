@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.10 - 2026-11-30 (v3.10: 'fără TVA' next to every AiVenture price on aiventure.ro; v3.9: GDPR on /legal/)
 // LEGAL + RETEA WORKER v3.9 - 2026-11-30 (v3.9, lot 1 = aiventure.ro: '+ TVA' / 'fără TVA' removed next to prices; GDPR banner also on /legal/ and /legal/eu-ai-act/)
 // previous: LEGAL + RETEA WORKER v3.1 - 2026-11-30 (v3.1: every Offer aligned on one pattern, offers without price removed, no duplicate offers)
 // Change vs v2.4 (owner decision 30 Nov 2026: ONE Worker per domain does everything, once for all sites):
@@ -692,7 +693,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.9';
+const RETEA_VERSION = 'v3.10';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -806,15 +807,27 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
   return html;
 }
 
-// v3.9 (owner rule 30 Nov 2026: B2B prices are without VAT, VAT is never mentioned next to a price).
-// Lot 1 = aiventure.ro only. Applied outside <script>/<style>; "Cod TVA", "CUI/TVA", "regimul TVA" stay untouched.
+// v3.10 (owner decision 30 Nov 2026, 20:05: "fără TVA" written next to EVERY AiVenture price, everywhere).
+// Lot 1 = aiventure.ro only. Text nodes only (never <script>/<style>/attributes). "+ TVA" -> "fără TVA";
+// a price with no VAT mention gets " fără TVA"; 0 (free) is left alone. Pages with client examples
+// (/intentii/, /blog/) are not touched: those prices belong to other firms. "Cod TVA", "CUI/TVA" stay untouched.
 const VAT_CLEAN_HOSTS = new Set(['aiventure.ro']);
-function cleanVat(html, stats) {
+const VAT_SKIP_PATHS = [/^\/intentii\//, /^\/blog\//];
+const T = '(?:<[^>]+>|\\s)*'; // tags or spaces between the parts of a price (ex. "3,99 €<small>/lună</small>")
+const PRICE_RE = new RegExp('(\\d{1,3}(?:[ .\\u00a0]\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&#259;|apel|raport))?)(?!' + T + '(?:fără|f&#259;r&#259;)\\s*TVA|' + T + '=)', 'g');
+function cleanVat(html, stats, path) {
+  if (VAT_SKIP_PATHS.some(r => r.test(path || '/'))) return html;
   return html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
-    if (i % 2) return part;
+    if (i % 2) return part; // scripts and styles: untouched
     const b = part;
-    part = part.replace(/\s*\+\s*TVA\b/g, '')
-               .replace(/,?\s*fără TVA\b/g, '').replace(/,?\s*f&#259;r&#259; TVA\b/g, '');
+    part = part.replace(/\s*\+\s*TVA\b/g, ' fără TVA');
+    part = part.replace(PRICE_RE, (all, num, unit, per, off, str) => {
+      const before = str.slice(Math.max(0, off - 40), off);
+      if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;            // inside a tag attribute
+      if (/^0+(?:[.,]0+)?$/.test(num.replace(/[ . ]/g, ''))) return all;         // free
+      if (/(?:în loc de|curs(?:ul)?(?: fix)?|=)\s*(?:<[^>]+>|\s)*$/i.test(before)) return all; // old price / exchange rate
+      return all + ' fără TVA';
+    });
     if (part !== b) stats.vat++;
     return part;
   }).join('');
@@ -840,7 +853,7 @@ async function retea(request, env, host) {
     const stats = { org: 0, offer: 0, dropped: 0, text: 0, vat: 0, footer: 0, gdpr: 0 };
     const u = new URL(request.url);
     let out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
-    if (VAT_CLEAN_HOSTS.has(host)) out = cleanVat(out, stats);
+    if (VAT_CLEAN_HOSTS.has(host)) out = cleanVat(out, stats, u.pathname);
     const h = new Headers(res.headers);
     h.delete('content-length'); h.delete('content-encoding');
     h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' vat=' + stats.vat + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
