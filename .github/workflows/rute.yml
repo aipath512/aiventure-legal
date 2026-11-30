@@ -1,0 +1,38 @@
+name: Muta rutele domeniu/* pe aiventure-legal-worker
+on:
+  push:
+    branches: [main]
+    paths: ["rute/mutare.txt", ".github/workflows/rute.yml"]
+  workflow_dispatch:
+jobs:
+  rute:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Asteapta publicarea Worker-ului (deploy.yml)
+        run: sleep 90
+      - name: Muta rutele
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SCRIPT: aiventure-legal-worker
+        run: |
+          set -u
+          API=https://api.cloudflare.com/client/v4
+          H="Authorization: Bearer $CF_TOKEN"
+          grep -vE '^\s*(#|$)' rute/mutare.txt | while read -r D; do
+            Z=$(curl -s -H "$H" "$API/zones?name=$D" | jq -r '.result[0].id // empty')
+            if [ -z "$Z" ]; then echo "EROARE $D: zona negasita"; continue; fi
+            R=$(curl -s -H "$H" "$API/zones/$Z/workers/routes")
+            for P in "$D/*" "www.$D/*"; do
+              ID=$(echo "$R" | jq -r --arg p "$P" '.result[] | select(.pattern==$p) | .id' | head -1)
+              OLD=$(echo "$R" | jq -r --arg p "$P" '.result[] | select(.pattern==$p) | .script // "-"' | head -1)
+              BODY=$(jq -nc --arg p "$P" --arg s "$SCRIPT" '{pattern:$p, script:$s}')
+              if [ -n "$ID" ]; then
+                OK=$(curl -s -X PUT -H "$H" -H "Content-Type: application/json" "$API/zones/$Z/workers/routes/$ID" -d "$BODY" | jq -r '.success')
+                echo "$P : $OLD -> $SCRIPT  success=$OK   (revenire: puneti din nou $OLD)"
+              elif [ "$P" = "$D/*" ]; then
+                OK=$(curl -s -X POST -H "$H" -H "Content-Type: application/json" "$API/zones/$Z/workers/routes" -d "$BODY" | jq -r '.success')
+                echo "$P : (nou) -> $SCRIPT  success=$OK"
+              fi
+            done
+          done
