@@ -1,3 +1,16 @@
+// LEGAL + RETEA WORKER v3.0 - 2026-11-30
+// Change vs v2.4 (owner decision 30 Nov 2026: ONE Worker per domain does everything, once for all sites):
+//  - Besides /legal/*, this Worker can now own the route <domain>/* . On every HTML page of a network domain it:
+//      1. schema.org: removes every copy of the AiVenture Organization (any @id, any spelling) and injects ONE canonical
+//         node https://5thelement.ai/#organization (CUI, VAT, EUID, ONRC, address, sameAs); references point to that @id;
+//      2. prices for Google: every Offer / AggregateOffer on the page gets seller = that @id; prices are NEVER invented,
+//         only the ones the page already declares are kept (B2B, without VAT mention);
+//      3. visible text: "Pustnicul" -> "Pustnicu" (ONRC certificate), "AiVenture SRL" -> "AiVenture S.R.L.";
+//      4. footer: the legal strip + EU AI Act row, if the page does not have it already;
+//      5. GDPR: the consent banner + visit counter from gdpr.aiventure.ro, if the page does not have them already.
+//    Fail-open: any error = the original page, untouched. Response header X-AiVenture-Retea shows what was done.
+//  - Address fixed everywhere in this file: Drumul Pădurea Pustnicu (was "Pustnicul").
+//  - Routes: <domain>/* -> aiventure-legal-worker (moved from aiventure-gdpr / aiventure-footer by .github/workflows/rute.yml).
 // LEGAL WORKER v2.4 - 2026-11-18
 // Change vs v2.3: /legal/ on every domain (not only the firmsfinder.eu etalon) carries a JSON-LD WebPage + the full Organization node.
 // v2.3 - 2026-11-18
@@ -81,7 +94,7 @@ const FIRM_DEFAULTS = {
   cui: "51415878",
   reg: "J2025016406000",
   euid: "ROONRC.J2025016406000",
-  address: "București, Sector 1, Drumul Pădurea Pustnicul nr. 141C, Corp A, Etaj 2, Ap. 5",
+  address: "București, Sector 1, Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5",
   representative: { name: "Gratiela Ionescu", role: "administrator" },
   email: "contact@5thelement.ai",
   phone: "+40 737 123 540",
@@ -375,7 +388,7 @@ const ORG_NODE = {
     { '@type': 'PropertyValue', propertyID: 'EUID', value: 'ROONRC.J2025016406000' },
     { '@type': 'PropertyValue', propertyID: 'ONRC', value: 'J2025016406000' }
   ],
-  address: { '@type': 'PostalAddress', streetAddress: 'Drumul Pădurea Pustnicul nr. 141C, Corp A, Etaj 2, Ap. 5', addressLocality: 'București', addressRegion: 'Sector 1', postalCode: '014044', addressCountry: 'RO' },
+  address: { '@type': 'PostalAddress', streetAddress: 'Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5', addressLocality: 'București', addressRegion: 'Sector 1', postalCode: '014044', addressCountry: 'RO' },
   sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/']
 };
 // ---- EU AI ACT page (/legal/eu-ai-act/) ----
@@ -674,6 +687,106 @@ function aiactStripRow(lang) {
     + '<strong><a href="' + AIACT_PAGE + '">' + escapeHtml(t.strip) + '</a></strong>' + mods + '</div>';
 }
 
+// =====================================================================================
+// v3.0 RETEA: one pass over every HTML page of a network domain
+// =====================================================================================
+const RETEA_VERSION = 'v3.0';
+const ORG_ID = ORG_NODE['@id'];
+const LOOP_GUARD = 'x-aiv-retea-pass';
+const MAX_HTML = 3000000;
+const GDPR_ORIGIN = 'https://gdpr.aiventure.ro';
+const ORG_TYPES = new Set(['Organization', 'Corporation', 'LocalBusiness', 'ProfessionalService', 'OnlineBusiness']);
+const isAiventureOrg = (n) => {
+  if (!n || typeof n !== 'object' || Array.isArray(n)) return false;
+  if (n['@id'] === ORG_ID) return true;
+  const types = [].concat(n['@type'] || []);
+  if (!types.some(t => ORG_TYPES.has(t))) return false;
+  const names = [n.name, n.legalName, n.alternateName].flat().filter(Boolean).join(' ');
+  return /aiventure/i.test(names) || String(n.taxID || n.vatID || '').includes('51415878');
+};
+// Walk any JSON-LD value: AiVenture org copies -> {"@id": ORG_ID}; offers -> seller = ORG_ID.
+function fixNode(v, stats) {
+  if (Array.isArray(v)) return v.map(x => fixNode(x, stats));
+  if (!v || typeof v !== 'object') return v;
+  if (isAiventureOrg(v)) { stats.org++; return { '@id': ORG_ID }; }
+  const out = {};
+  for (const [k, x] of Object.entries(v)) out[k] = fixNode(x, stats);
+  const types = [].concat(out['@type'] || []);
+  if (types.includes('Offer') || types.includes('AggregateOffer')) {
+    if (!out.seller && !out.offeredBy) { out.seller = { '@id': ORG_ID }; stats.offer++; }
+  }
+  return out;
+}
+function fixLd(text, stats) {
+  let j;
+  try { j = JSON.parse(text); } catch (e) { return null; } // invalid JSON-LD: leave it as it is
+  const isTopOrg = (n) => isAiventureOrg(n);
+  if (Array.isArray(j)) {
+    const kept = j.filter(n => { if (isTopOrg(n)) { stats.org++; return false; } return true; });
+    return kept.length ? JSON.stringify(fixNode(kept, stats)) : '';
+  }
+  if (j && Array.isArray(j['@graph'])) {
+    const graph = j['@graph'].filter(n => { if (isTopOrg(n)) { stats.org++; return false; } return true; });
+    if (!graph.length) return '';
+    return JSON.stringify({ ...j, '@graph': fixNode(graph, stats) });
+  }
+  if (isTopOrg(j)) { stats.org++; return ''; }
+  return JSON.stringify(fixNode(j, stats));
+}
+function retouchHtml(html, host, firm, stats) {
+  // 1+2. schema.org
+  html = html.replace(/<script([^>]*type=["']application\/ld\+json["'][^>]*)>([\s\S]*?)<\/script>/gi, (all, attrs, body) => {
+    const fixed = fixLd(body, stats);
+    if (fixed === null) return all;
+    if (fixed === '') return '';
+    return '<script' + attrs + '>' + fixed.replace(/</g, '\\u003c') + '</script>';
+  });
+  const orgLd = '<script type="application/ld+json" id="aiventure-org">' +
+    JSON.stringify({ '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
+  if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => orgLd + '</head>');
+  // 3. visible text (legal spellings)
+  const before = html.length;
+  html = html.replace(/P(ă|a|&#259;)durea Pustnicul\b/g, 'P$1durea Pustnicu').replace(/PĂDUREA PUSTNICUL\b/g, 'PĂDUREA PUSTNICU')
+             .replace(/\bAiVenture SRL\b/g, 'AiVenture S.R.L.').replace(/\bAIVENTURE SRL\b/g, 'AIVENTURE S.R.L.');
+  if (html.length !== before) stats.text++;
+  // 4+5. footer strip + GDPR, only when missing
+  let tail = '';
+  const { lang } = pickLang(host, new URL('https://' + host + '/'));
+  if (!html.includes('aiventure-legal-strip')) { tail += stripHTML(lang, firm); stats.footer = 1; }
+  if (!html.includes(GDPR_ORIGIN + '/gdpr.js')) {
+    tail += '<script src="' + GDPR_ORIGIN + '/gdpr.js" data-site="' + host + '" data-lang="auto" data-accent="#f5c518" data-privacy-url="/legal/#privacy" defer></script>';
+    stats.gdpr = 1;
+  }
+  if (!html.includes(GDPR_ORIGIN + '/stats.js')) tail += '<script src="' + GDPR_ORIGIN + '/stats.js" data-site="' + host + '" data-scope="all" defer></script>';
+  if (tail) html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => tail + '</body>') : html + tail;
+  return html;
+}
+async function retea(request, env, host) {
+  if (request.headers.get(LOOP_GUARD)) return fetch(request); // our own sub-request came back through the route
+  const headers = new Headers(request.headers);
+  headers.set(LOOP_GUARD, '1');
+  let res;
+  try {
+    res = await fetch(new Request(request.url, { method: request.method, headers, body: (request.method === 'GET' || request.method === 'HEAD') ? undefined : request.body, redirect: 'manual' }));
+  } catch (e) { return fetch(request); }
+  if (request.method !== 'GET' || res.status !== 200) return res;
+  if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
+  if (parseInt(res.headers.get('content-length') || '0', 10) > MAX_HTML) return res;
+  let html;
+  try { html = await res.text(); } catch (e) { return fetch(request); }
+  try {
+    const firm = await loadFirm(env);
+    const stats = { org: 0, offer: 0, text: 0, footer: 0, gdpr: 0 };
+    const out = retouchHtml(html, host, firm, stats);
+    const h = new Headers(res.headers);
+    h.delete('content-length'); h.delete('content-encoding');
+    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' text=' + stats.text + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
+    return new Response(out, { status: 200, headers: h });
+  } catch (e) {
+    return new Response(html, res);
+  }
+}
+
 export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
@@ -712,6 +825,7 @@ export default {
       }
       return new Response('Not found', { status: 404 });
     }
-    return fetch(request);
+    // v3.0: every other page of the domain (route <domain>/*): schema.org + prices + footer + GDPR in one pass
+    return retea(request, env, host);
   }
 };
