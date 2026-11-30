@@ -818,12 +818,12 @@ const VAT_MARK = '<sup class="aiv-vat">*</sup>';
 const VAT_NOTE = '<p class="aiv-vat-note" style="margin:14px 0 0;font-size:13px;opacity:.8">* Prețurile sunt fără TVA.</p>';
 const T = '(?:<[^>]+>|\\s)*';
 const NUM = '(\\d{1,3}(?:[ .\\u00a0]\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
-const UNIT = '(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&#259;|apel|raport))?)';
+const UNIT = '(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&#259;|apel|raport|proiect|pagină|lucrare))?)';
 const PRICE_RE = new RegExp(NUM + UNIT + '(' + T + '(?:\\+\\s*TVA\\b|(?:fără|f&#259;r&#259;)\\s*TVA\\b))?(?!' + T + '=)', 'g');
 function cleanVat(html, stats, path) {
   if (VAT_SKIP_PATHS.some(r => r.test(path || '/'))) return html;
   html = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
-    if (i % 2) return part; // scripts and styles: untouched
+    if (i % 2) return /application\/ld\+json/i.test(part.slice(0, 80)) ? part.replace(/\s*\+\s*TVA\b/g, '') : part; // JSON-LD text: drop "+ TVA" (VAT already in priceSpecification)
     return part.replace(PRICE_RE, (all, num, unit, per, vat, off, str) => {
       const before = str.slice(Math.max(0, off - 40), off);
       if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;                        // inside a tag attribute
@@ -833,6 +833,8 @@ function cleanVat(html, stats, path) {
       return num + unit + per + VAT_MARK;
     });
   }).join('');
+  // any "+ TVA" left right after a marked price (ex. "990 €* /proiect + TVA") goes away
+  html = html.replace(/(<sup class="aiv-vat">\*<\/sup>[^<]{0,25}?)\s*\+\s*TVA\b/g, '$1');
   if (!stats.vat) return html;
   // one note under each <section> that contains marked prices; prices outside any section -> one note at the end
   const out = []; let pos = 0; let orphan = false;
