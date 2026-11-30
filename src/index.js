@@ -795,7 +795,7 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
   // 4+5. footer strip + GDPR, only when missing
   let tail = '';
   const { lang } = pickLang(host, new URL('https://' + host + '/'));
-  if (!html.includes('aiventure-legal-strip')) { tail += stripHTML(lang, firm); stats.footer = 1; }
+  if (!html.includes('id="aiventure-legal-strip"')) { tail += stripHTML(lang, firm); stats.footer = 1; }
   if (!html.includes(GDPR_ORIGIN + '/gdpr.js')) {
     tail += '<script src="' + GDPR_ORIGIN + '/gdpr.js" data-site="' + host + '" data-lang="auto" data-accent="#f5c518" data-privacy-url="/legal/#privacy" defer></script>';
     stats.gdpr = 1;
