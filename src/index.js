@@ -825,6 +825,8 @@ function cleanVat(html, stats, path) {
   if (VAT_SKIP_PATHS.some(r => r.test(path || '/'))) return html;
   html = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
     if (i % 2) return /application\/ld\+json/i.test(part.slice(0, 80)) ? part.replace(/\s*\+\s*TVA\b/g, '') : part; // JSON-LD text: drop "+ TVA" (VAT already in priceSpecification)
+    // owner decision 30 Nov 2026: the old "(*)" marker for the voice option (/contabili/) is removed; "*" now means only "fără TVA"
+    part = part.replace(/\s?\(\*\)\s?(?=[?.,:;)]|<)/g, '').replace(/\s?\(\*\)/g, '');
     return part.replace(PRICE_RE, (all, num, unit, per, vat, off, str) => {
       const before = str.slice(Math.max(0, off - 40), off);
       if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;                        // inside a tag attribute
