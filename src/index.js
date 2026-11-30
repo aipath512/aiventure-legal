@@ -1,4 +1,5 @@
-// LEGAL + RETEA WORKER v3.1 - 2026-11-30 (v3.1: every Offer aligned on one pattern, offers without price removed, no duplicate offers)
+// LEGAL + RETEA WORKER v3.9 - 2026-11-30 (v3.9, lot 1 = aiventure.ro: '+ TVA' / 'fără TVA' removed next to prices; GDPR banner also on /legal/ and /legal/eu-ai-act/)
+// previous: LEGAL + RETEA WORKER v3.1 - 2026-11-30 (v3.1: every Offer aligned on one pattern, offers without price removed, no duplicate offers)
 // Change vs v2.4 (owner decision 30 Nov 2026: ONE Worker per domain does everything, once for all sites):
 //  - Besides /legal/*, this Worker can now own the route <domain>/* . On every HTML page of a network domain it:
 //      1. schema.org: removes every copy of the AiVenture Organization (any @id, any spelling) and injects ONE canonical
@@ -691,7 +692,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.1';
+const RETEA_VERSION = 'v3.9';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -804,6 +805,23 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
   if (tail) html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => tail + '</body>') : html + tail;
   return html;
 }
+
+// v3.9 (owner rule 30 Nov 2026: B2B prices are without VAT, VAT is never mentioned next to a price).
+// Lot 1 = aiventure.ro only. Applied outside <script>/<style>; "Cod TVA", "CUI/TVA", "regimul TVA" stay untouched.
+const VAT_CLEAN_HOSTS = new Set(['aiventure.ro']);
+function cleanVat(html, stats) {
+  return html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
+    if (i % 2) return part;
+    const b = part;
+    part = part.replace(/\s*\+\s*TVA\b/g, '')
+               .replace(/,?\s*fără TVA\b/g, '').replace(/,?\s*f&#259;r&#259; TVA\b/g, '');
+    if (part !== b) stats.vat++;
+    return part;
+  }).join('');
+}
+const gdprTags = (host) => '<script src="' + GDPR_ORIGIN + '/gdpr.js" data-site="' + host + '" data-lang="auto" data-accent="#f5c518" data-privacy-url="/legal/#privacy" defer></script>'
+  + '<script src="' + GDPR_ORIGIN + '/stats.js" data-site="' + host + '" data-scope="all" defer></script>';
+const withGdpr = (html, host) => html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => gdprTags(host) + '</body>');
 async function retea(request, env, host) {
   if (request.headers.get(LOOP_GUARD)) return fetch(request); // our own sub-request came back through the route
   const headers = new Headers(request.headers);
@@ -819,12 +837,13 @@ async function retea(request, env, host) {
   try { html = await res.text(); } catch (e) { return fetch(request); }
   try {
     const firm = await loadFirm(env);
-    const stats = { org: 0, offer: 0, dropped: 0, text: 0, footer: 0, gdpr: 0 };
+    const stats = { org: 0, offer: 0, dropped: 0, text: 0, vat: 0, footer: 0, gdpr: 0 };
     const u = new URL(request.url);
-    const out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
+    let out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
+    if (VAT_CLEAN_HOSTS.has(host)) out = cleanVat(out, stats);
     const h = new Headers(res.headers);
     h.delete('content-length'); h.delete('content-encoding');
-    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
+    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' vat=' + stats.vat + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
     return new Response(out, { status: 200, headers: h });
   } catch (e) {
     return new Response(html, res);
@@ -853,12 +872,12 @@ export default {
     if (path === '/legal/eu-ai-act') {
       const firm = await loadFirm(env);
       const { lang } = pickLang(host, url);
-      return new Response(aiactPageHTML(host, lang, firm), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+      return new Response(withGdpr(aiactPageHTML(host, lang, firm), host), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path === '/legal') {
       const firm = await loadFirm(env);
       const { lang, explicit } = pickLang(host, url);
-      return new Response(pageHTML(host, lang, explicit, firm), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+      return new Response(withGdpr(pageHTML(host, lang, explicit, firm), host), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path.startsWith('/legal/')) {
       const slug = path.slice('/legal/'.length);
