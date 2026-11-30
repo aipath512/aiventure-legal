@@ -1,3 +1,5 @@
+// LEGAL + RETEA WORKER v3.12 - 2026-11-30 (v3.12: the Organization node is read from the identity master aiventure-identity
+//   (identitate/aiventure-identity.json, cached 10 min); the values below stay only as a fallback if the master does not answer)
 // LEGAL + RETEA WORKER v3.9 (LOT 1 = aiventure.ro, final) - 2026-11-30: one firm in schema.org, offers on one pattern, Pustnicu, legal footer, GDPR everywhere incl. /legal/, '*' next to every price + '* Prețurile sunt fără TVA.' under the offer. Lot 2 = the other network domains.
 // LEGAL + RETEA WORKER v3.11 - 2026-11-30 (v3.11: '*' next to every AiVenture price + '* Prețurile sunt fără TVA.' under the offer)
 // LEGAL + RETEA WORKER v3.10 - 2026-11-30 (v3.10: 'fără TVA' next to every AiVenture price on aiventure.ro; v3.9: GDPR on /legal/)
@@ -384,7 +386,8 @@ const DOCS = [
       "E-mail pour les demandes juridiques et RGPD : {{email}}. Téléphone : {{phone}}."]]
   }]
 ];
-// Organization: ONE entity on every domain (aiventure-identity D10). Same data as the identity master.
+// Organization: ONE entity on every domain (aiventure-identity D10). v3.12: filled from the identity master by refreshOrg();
+// the literal below is only the fallback used when the master cannot be read.
 const ORG_NODE = {
   '@type': 'Organization', '@id': 'https://5thelement.ai/#organization', name: 'AiVenture S.R.L.', legalName: 'AiVenture S.R.L.',
   url: 'https://5thelement.ai/', taxID: '51415878', vatID: 'RO51415878', foundingDate: '2025-03-07',
@@ -396,6 +399,34 @@ const ORG_NODE = {
   address: { '@type': 'PostalAddress', streetAddress: 'Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5', addressLocality: 'București', addressRegion: 'Sector 1', postalCode: '014044', addressCountry: 'RO' },
   sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/']
 };
+const IDENTITY_URL = 'https://raw.githubusercontent.com/aipath512/aiventure-identity/main/identitate/aiventure-identity.json';
+let orgLoadedAt = 0;
+async function refreshOrg() {
+  if (Date.now() - orgLoadedAt < 600000) return;
+  orgLoadedAt = Date.now();
+  try {
+    const r = await fetch(IDENTITY_URL, { cf: { cacheTtl: 600, cacheEverything: true } });
+    if (!r.ok) return;
+    const I = await r.json();
+    const f = I && I.firma, p = (I && I.profiluri) || {}, s = (f && f.sediu) || {};
+    if (!f || !f.cui || !f.denumire_legala) return;
+    const node = {
+      '@type': 'Organization', '@id': ORG_NODE['@id'], name: f.denumire_legala, legalName: f.denumire_legala,
+      alternateName: f.denumire_alternativa || undefined, url: f.site_principal || ORG_NODE.url,
+      taxID: f.cui, vatID: f.cod_tva, foundingDate: f.data_infiintare,
+      identifier: [
+        { '@type': 'PropertyValue', propertyID: 'CUI', value: f.cui },
+        { '@type': 'PropertyValue', propertyID: 'EUID', value: f.euid },
+        { '@type': 'PropertyValue', propertyID: 'ONRC', value: f.nr_registrul_comertului }
+      ].filter((x) => x.value),
+      address: { '@type': 'PostalAddress', streetAddress: s.strada, addressLocality: s.localitate, addressRegion: s.sector, postalCode: s.cod_postal, addressCountry: s.tara || 'RO' },
+      sameAs: ['https://aiventure.ro/', p.linkedin_firma, p.linkedin_showcase, p.crunchbase, p.facebook, p.x, p.youtube, p.medium, p.reddit].filter(Boolean)
+    };
+    for (const k of Object.keys(node)) if (node[k] === undefined) delete node[k];
+    for (const k of Object.keys(ORG_NODE)) delete ORG_NODE[k];
+    Object.assign(ORG_NODE, node);
+  } catch { /* master unreachable: fallback values stay */ }
+}
 // ---- EU AI ACT page (/legal/eu-ai-act/) ----
 const AIACT_PAGE = '/legal/eu-ai-act/';
 const AIACT_DATE = '2026-11-01';
@@ -695,7 +726,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.9';
+const RETEA_VERSION = 'v3.12';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -892,6 +923,7 @@ export default {
     const host = url.hostname.toLowerCase().replace(/^www\./, '');
     // A host outside the AiVenture network is not ours: pass through to its origin (v1.x answered 403).
     if (!ALLOWED_HOSTS.has(host)) return fetch(request);
+    await refreshOrg();
 
     const path = url.pathname.replace(/\/+$/, '');
     if (path === AIACT_BADGE) {
