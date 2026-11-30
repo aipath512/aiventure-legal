@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.9 (LOT 1 = aiventure.ro, final) - 2026-11-30: one firm in schema.org, offers on one pattern, Pustnicu, legal footer, GDPR everywhere incl. /legal/, '*' next to every price + '* Prețurile sunt fără TVA.' under the offer. Lot 2 = the other network domains.
 // LEGAL + RETEA WORKER v3.11 - 2026-11-30 (v3.11: '*' next to every AiVenture price + '* Prețurile sunt fără TVA.' under the offer)
 // LEGAL + RETEA WORKER v3.10 - 2026-11-30 (v3.10: 'fără TVA' next to every AiVenture price on aiventure.ro; v3.9: GDPR on /legal/)
 // LEGAL + RETEA WORKER v3.9 - 2026-11-30 (v3.9, lot 1 = aiventure.ro: '+ TVA' / 'fără TVA' removed next to prices; GDPR banner also on /legal/ and /legal/eu-ai-act/)
@@ -694,7 +695,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.11';
+const RETEA_VERSION = 'v3.9';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
