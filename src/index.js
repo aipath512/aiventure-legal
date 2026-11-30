@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.13 - 2026-11-30 (v3.13: the '*' VAT mark is never put inside a tag attribute, <head>, <title>, <textarea> or <option>; v3.12 broke titles/meta descriptions on /contabili/ and aria-labels on /wao/)
 // LEGAL + RETEA WORKER v3.12 - 2026-11-30 (v3.12: the Organization node is read from the identity master aiventure-identity
 //   (identitate/aiventure-identity.json, cached 10 min); the values below stay only as a fallback if the master does not answer)
 // LEGAL + RETEA WORKER v3.9 (LOT 1 = aiventure.ro, final) - 2026-11-30: one firm in schema.org, offers on one pattern, Pustnicu, legal footer, GDPR everywhere incl. /legal/, '*' next to every price + '* Prețurile sunt fără TVA.' under the offer. Lot 2 = the other network domains.
@@ -726,7 +727,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.12';
+const RETEA_VERSION = 'v3.13';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -854,13 +855,14 @@ const UNIT = '(\\s?(?:€|EUR|lei|RON))((?:' + T + '\\/' + T + '(?:lună|an|lun&
 const PRICE_RE = new RegExp(NUM + UNIT + '(' + T + '(?:\\+\\s*TVA\\b|(?:fără|f&#259;r&#259;)\\s*TVA\\b))?(?!' + T + '=)', 'g');
 function cleanVat(html, stats, path) {
   if (VAT_SKIP_PATHS.some(r => r.test(path || '/'))) return html;
-  html = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/i).map((part, i) => {
+  // v3.13: <head>, <title>, <textarea> and <option> are never touched (a <sup> there breaks the page title / meta description)
+  html = html.split(/(<head[\s>][\s\S]*?<\/head>|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<title[\s\S]*?<\/title>|<textarea[\s\S]*?<\/textarea>|<option[\s\S]*?<\/option>)/i).map((part, i) => {
     if (i % 2) return /application\/ld\+json/i.test(part.slice(0, 80)) ? part.replace(/\s*\+\s*TVA\b/g, '') : part; // JSON-LD text: drop "+ TVA" (VAT already in priceSpecification)
     // owner decision 30 Nov 2026: the old "(*)" marker for the voice option (/contabili/) is removed; "*" now means only "fără TVA"
     part = part.replace(/\s?\(\*\)\s?(?=[?.,:;)]|<)/g, '').replace(/\s?\(\*\)/g, '');
     return part.replace(PRICE_RE, (all, num, unit, per, vat, off, str) => {
       const before = str.slice(Math.max(0, off - 40), off);
-      if (before.lastIndexOf('<') > before.lastIndexOf('>')) return all;                        // inside a tag attribute
+      if (str.lastIndexOf('<', off - 1) > str.lastIndexOf('>', off - 1)) return all;            // inside a tag (attribute value of any length) - v3.13
       if (/^0+(?:[.,]0+)?$/.test(num.replace(/[ . ]/g, ''))) return all;                     // free
       if (/(?:în loc de|curs(?:ul)?(?: fix)?|=)\s*(?:<[^>]+>|\s)*$/i.test(before)) return all;     // old price / exchange rate
       stats.vat++;
