@@ -1,0 +1,29 @@
+name: Deploy GEO Analytics Worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - "geo-analytics/**"
+      - ".github/workflows/geo-analytics-deploy.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy-geo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test GEO Analytics (fara D1 real)
+        working-directory: geo-analytics
+        run: npm test
+      - name: Deploy numai Worker GEO Analytics
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: geo-analytics
+          command: deploy
