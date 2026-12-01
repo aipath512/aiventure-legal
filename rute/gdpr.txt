@@ -1,0 +1,4 @@
+# Domeniile pe care ruta <domeniu>/* trece pe Worker-ul aiventure-gdpr (banner GDPR + contor), un domeniu pe linie.
+# La fiecare modificare a acestui fișier pe main, .github/workflows/ruta-gdpr.yml pune ruta în Cloudflare.
+# 1 dec 2026: aiventure.ro revine la aiventure-gdpr (cum era înainte de 30 nov), la cererea proprietarului.
+aiventure.ro

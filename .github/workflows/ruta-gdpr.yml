@@ -1,0 +1,35 @@
+name: Pune ruta domeniu/* pe aiventure-gdpr
+on:
+  push:
+    branches: [main]
+    paths: ["rute/gdpr.txt", ".github/workflows/ruta-gdpr.yml"]
+  workflow_dispatch:
+jobs:
+  gdpr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pune ruta
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SCRIPT: aiventure-gdpr
+        run: |
+          set -u
+          API=https://api.cloudflare.com/client/v4
+          H="Authorization: Bearer $CF_TOKEN"
+          grep -vE '^\s*(#|$)' rute/gdpr.txt | while read -r D; do
+            Z=$(curl -s -H "$H" "$API/zones?name=$D" | jq -r '.result[0].id // empty')
+            if [ -z "$Z" ]; then echo "EROARE $D: zona negasita"; continue; fi
+            P="$D/*"
+            R=$(curl -s -H "$H" "$API/zones/$Z/workers/routes")
+            ID=$(echo "$R" | jq -r --arg p "$P" '.result[] | select(.pattern==$p) | .id' | head -1)
+            BODY=$(jq -nc --arg p "$P" --arg s "$SCRIPT" '{pattern:$p, script:$s}')
+            if [ -n "$ID" ]; then
+              OK=$(curl -s -X PUT -H "$H" -H "Content-Type: application/json" "$API/zones/$Z/workers/routes/$ID" -d "$BODY" | jq -r '.success')
+            else
+              OK=$(curl -s -X POST -H "$H" -H "Content-Type: application/json" "$API/zones/$Z/workers/routes" -d "$BODY" | jq -r '.success')
+            fi
+            echo "$P -> $SCRIPT success=$OK"
+            echo "== $D: rute DUPA"
+            curl -s -H "$H" "$API/zones/$Z/workers/routes" | jq -r '.result[] | "  \(.pattern) -> \(.script // "-")"'
+          done
