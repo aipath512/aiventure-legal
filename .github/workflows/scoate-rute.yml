@@ -1,0 +1,31 @@
+name: Scoate rutele aiventure-legal-worker de pe domenii
+on:
+  push:
+    branches: [main]
+    paths: ["rute/scoatere.txt", ".github/workflows/scoate-rute.yml"]
+  workflow_dispatch:
+jobs:
+  scoate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sterge rutele
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SCRIPT: aiventure-legal-worker
+        run: |
+          set -u
+          API=https://api.cloudflare.com/client/v4
+          H="Authorization: Bearer $CF_TOKEN"
+          grep -vE '^\s*(#|$)' rute/scoatere.txt | while read -r D; do
+            Z=$(curl -s -H "$H" "$API/zones?name=$D" | jq -r '.result[0].id // empty')
+            if [ -z "$Z" ]; then echo "EROARE $D: zona negasita"; continue; fi
+            echo "== $D: rute INAINTE"
+            curl -s -H "$H" "$API/zones/$Z/workers/routes" | jq -r '.result[] | "  \(.pattern) -> \(.script // "-")"'
+            curl -s -H "$H" "$API/zones/$Z/workers/routes" | jq -r --arg s "$SCRIPT" '.result[] | select(.script==$s) | "\(.id) \(.pattern)"' | while read -r ID P; do
+              OK=$(curl -s -X DELETE -H "$H" "$API/zones/$Z/workers/routes/$ID" | jq -r '.success')
+              echo "  STERS $P (era $SCRIPT) success=$OK"
+            done
+            echo "== $D: rute DUPA"
+            curl -s -H "$H" "$API/zones/$Z/workers/routes" | jq -r '.result[] | "  \(.pattern) -> \(.script // "-")"'
+          done

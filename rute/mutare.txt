@@ -1,5 +1,5 @@
 # Domeniile al căror traseu <domeniu>/* trece pe aiventure-legal-worker (un domeniu pe linie).
 # La fiecare modificare a acestui fișier pe main, .github/workflows/rute.yml mută automat rutele în Cloudflare.
 # Etapa 1 (30 nov 2026): aiventure.ro și 5thelement.ai. Restul rețelei se adaugă după verificare.
-aiventure.ro
+# aiventure.ro  (scos 1 dec 2026 — vezi scoatere.txt)
 5thelement.ai

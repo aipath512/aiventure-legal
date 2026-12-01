@@ -1,0 +1,4 @@
+# Domeniile de pe care se SCOT toate rutele Worker-ului aiventure-legal-worker (un domeniu pe linie).
+# La fiecare modificare a acestui fișier pe main, .github/workflows/scoate-rute.yml le șterge din Cloudflare.
+# 1 dec 2026: aiventure.ro scos complet, la cererea proprietarului (temporar). Revenire: domeniul înapoi în mutare.txt.
+aiventure.ro
