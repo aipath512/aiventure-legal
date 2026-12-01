@@ -27,3 +27,8 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: geo-analytics
           command: deploy
+      - name: Smoke test - raportul public trebuie respins
+        run: |
+          CODE=$(curl --fail-with-body --silent --show-error --max-time 15 -o /tmp/geo-analytics-response -w '%{http_code}' 'https://aiventure-geo-analytics.aipath512.workers.dev/api/summary?from=2026-12-01&to=2026-12-01' || true)
+          test "$CODE" = "401"
+          grep -q 'Neautorizat' /tmp/geo-analytics-response
