@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.15 - 2026-12-07 (v3.15: public e-mail per domain: contact@aiventure.ro everywhere, contact@5thelement.ai only on 5thelement.ai — decision D13)
 // LEGAL + RETEA WORKER v3.14 - 2026-11-30 (v3.14: no '*' VAT mark inside <!--aiv-exemplu--> ... <!--/aiv-exemplu--> zones: example prices of other firms, ex. competitors on /wao/)
 // LEGAL + RETEA WORKER v3.13 - 2026-11-30 (v3.13: the '*' VAT mark is never put inside a tag attribute, <head>, <title>, <textarea> or <option>; v3.12 broke titles/meta descriptions on /contabili/ and aria-labels on /wao/)
 // LEGAL + RETEA WORKER v3.12 - 2026-11-30 (v3.12: the Organization node is read from the identity master aiventure-identity
@@ -105,7 +106,7 @@ const FIRM_DEFAULTS = {
   euid: "ROONRC.J2025016406000",
   address: "București, Sector 1, Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5",
   representative: { name: "Gratiela Ionescu", role: "administrator" },
-  email: "contact@5thelement.ai",
+  email: "contact@aiventure.ro",
   phone: "+40 737 123 540",
   reg_date: "07.03.2025",
   cert_date: "10.03.2025",
@@ -582,7 +583,10 @@ const PAGE = '/legal/';
 const anchor = slug => PAGE + '#' + slug;
 const docTitle = (slug, lang) => DOCS.find(d => d[0] === slug)[1][lang][0];
 
-async function loadFirm(env) {
+// v3.15 (owner decision 7 Dec 2026, D13): public e-mail = contact@aiventure.ro on every network domain, except 5thelement.ai (contact@5thelement.ai)
+const EMAIL_BY_HOST = { "5thelement.ai": "contact@5thelement.ai" };
+const EMAIL_DEFAULT = "contact@aiventure.ro";
+async function loadFirm(env, host) {
   let rec = {};
   if (env.FIRMS_KV) {
     try {
@@ -592,7 +596,7 @@ async function loadFirm(env) {
   }
   const i18n = {};
   for (const l of ['en', 'fr']) i18n[l] = { ...FIRM_DEFAULTS.i18n[l], ...((rec.i18n && rec.i18n[l]) || {}) };
-  return { ...FIRM_DEFAULTS, ...rec, representative: { ...FIRM_DEFAULTS.representative, ...(rec.representative || {}) }, i18n };
+  return { ...FIRM_DEFAULTS, ...rec, email: EMAIL_BY_HOST[host] || EMAIL_DEFAULT, representative: { ...FIRM_DEFAULTS.representative, ...(rec.representative || {}) }, i18n };
 }
 
 function fill(text, firm, lang) {
@@ -728,7 +732,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.14';
+const RETEA_VERSION = 'v3.15';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -906,7 +910,7 @@ async function retea(request, env, host) {
   let html;
   try { html = await res.text(); } catch (e) { return fetch(request); }
   try {
-    const firm = await loadFirm(env);
+    const firm = await loadFirm(env, host);
     const stats = { org: 0, offer: 0, dropped: 0, text: 0, vat: 0, footer: 0, gdpr: 0 };
     const u = new URL(request.url);
     let out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
@@ -935,18 +939,19 @@ export default {
       return new Response(r.body, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=86400' } });
     }
     if (path === '/legal/strip.html') {
-      const firm = await loadFirm(env);
+      const asked0 = (url.searchParams.get('host') || '').toLowerCase().replace(/^www\./, '');
+      const firm = await loadFirm(env, ALLOWED_HOSTS.has(asked0) ? asked0 : host);
       const asked = (url.searchParams.get('host') || '').toLowerCase().replace(/^www\./, '');
       const { lang } = pickLang(ALLOWED_HOSTS.has(asked) ? asked : host, url);
       return new Response(stripHTML(lang, firm), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'noindex,nofollow' } });
     }
     if (path === '/legal/eu-ai-act') {
-      const firm = await loadFirm(env);
+      const firm = await loadFirm(env, host);
       const { lang } = pickLang(host, url);
       return new Response(withGdpr(aiactPageHTML(host, lang, firm), host), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path === '/legal') {
-      const firm = await loadFirm(env);
+      const firm = await loadFirm(env, host);
       const { lang, explicit } = pickLang(host, url);
       return new Response(withGdpr(pageHTML(host, lang, explicit, firm), host), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
