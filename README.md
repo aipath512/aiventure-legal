@@ -7,6 +7,11 @@ Sursa unică a paginii juridice `/legal/` (RO, EN, FR), cu 14 documente ca secț
 - `LEGAL_DATE` trebuie să fie egală cu `<lastmod>` al paginii `/legal/` din `sitemap.xml` al fiecărui site. Se schimbă doar când textele se schimbă efectiv.
 - Rutele `<domeniu>/legal/*` sunt configurate în Cloudflare, nu în acest repo.
 
+## aiventure-gdpr (folder `gdpr/`)
+- Codul Worker-ului `aiventure-gdpr` (banner GDPR, contor `stats.js`, panoul `/dashboard`, injector pe rutele `domeniu/*`) stă în `gdpr/worker.js`.
+- La merge pe `main`, `.github/workflows/gdpr-deploy.yml` publică **doar codul**; KV, secrete, rute, domeniul `gdpr.aiventure.ro` și cron-ul rămân cum sunt în Cloudflare.
+- v1.5 (2026-12-08): Clarity `zpdrkbhu2x` încărcat din `gdpr.js` pe paginile care nu îl au deja (nu pe aiventure.ro, care îl are din middleware).
+
 ## Versiuni
 - v2.0 (2026-10-26): o singură pagină `/legal/` cu 14 secțiuni și cuprins; vechile `/legal/<slug>` → 301 la `/legal/#<slug>`; subsolul trimite la ancore; `LEGAL_DATE` 2026-10-26; ecbtax.com, floride-e2.com și aiventure.uk scoase din cod.
 - v1.10 (2026-10-20): adresa „Pustnicul”, fără `primaryImageOfPage`, linkuri cu `/` final, descrieri fără „…” la mijlocul propoziției.
