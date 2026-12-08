@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.17 - 2026-12-08 (v3.17: Microsoft Clarity (project zpdrkbhu2x) injected once in <head> on every network page and on /legal/; consent passed to Clarity via consentv2 from the AiVenture GDPR banner (analytics -> analytics_Storage, marketing -> ad_Storage); cookie policy RO/EN/FR mentions Clarity)
 // LEGAL + RETEA WORKER v3.16 - 2026-12-07 (v3.16: footer gets a third row 'Referințe' read from identity master .referinte: founder/author, books, publications, directories, social networks, /despre/ + /presa/; directories + ORCID added to Organization sameAs)
 // LEGAL + RETEA WORKER v3.15 - 2026-12-07 (v3.15: public e-mail per domain: contact@aiventure.ro everywhere, contact@5thelement.ai only on 5thelement.ai — decision D13)
 // LEGAL + RETEA WORKER v3.14 - 2026-11-30 (v3.14: no '*' VAT mark inside <!--aiv-exemplu--> ... <!--/aiv-exemplu--> zones: example prices of other firms, ex. competitors on /wao/)
@@ -197,13 +198,15 @@ const DOCS = [
       "Cookie-urile opționale de analiză sau marketing necesită evaluare și, unde legea impune, consimțământ anterior activării.",
       "Scriptul de consimțământ și contorul de vizite AiVenture nu setează cookie-uri. Alegerea privind consimțământul se păstrează în localStorage-ul browserului, nu într-un cookie.",
       "Contorul de vizite numără paginile vizitate și vizitatorii unici, fără cookie-uri. Nu stochează adresa IP brută; calculează o amprentă tehnică pseudonimizată, păstrată cel mult 26 de ore.",
-      "Infrastructura de livrare a site-ului (Cloudflare) poate seta cookie-uri tehnice de securitate. Lista exactă se verifică separat pe fiecare domeniu."]],
+      "Infrastructura de livrare a site-ului (Cloudflare) poate seta cookie-uri tehnice de securitate. Lista exactă se verifică separat pe fiecare domeniu.",
+      "Folosim Microsoft Clarity (Microsoft Corporation) pentru a înțelege cum este folosit site-ul (hărți de clic, derulare, înregistrări anonimizate ale sesiunilor). Fără acordul pentru cookie-uri de analiză, Clarity funcționează fără cookie-uri; cu acordul, setează cookie-urile _clck și _clsk. Câmpurile formularelor sunt mascate. Detalii: https://privacy.microsoft.com/privacystatement."]],
     en: ["Cookie policy", [
       "Strictly necessary cookies may be used for the operation and security of the service.",
       "Optional analytics or marketing cookies require assessment and, where the law requires it, prior consent before activation.",
       "The AiVenture consent script and visit counter do not set cookies. The consent choice is stored in the browser's localStorage, not in a cookie.",
       "The visit counter counts pages viewed and unique visitors, without cookies. It does not store the raw IP address; it computes a pseudonymised technical fingerprint, kept for at most 26 hours.",
-      "The site's delivery infrastructure (Cloudflare) may set technical security cookies. The exact list is checked separately for each domain."]],
+      "The site's delivery infrastructure (Cloudflare) may set technical security cookies. The exact list is checked separately for each domain.",
+      "We use Microsoft Clarity (Microsoft Corporation) to understand how the site is used (click and scroll heatmaps, anonymised session recordings). Without consent to analytics cookies, Clarity runs without cookies; with consent, it sets the _clck and _clsk cookies. Form fields are masked. Details: https://privacy.microsoft.com/privacystatement."]],
     fr: ["Politique de cookies", [
       "Les cookies strictement nécessaires peuvent être utilisés pour le fonctionnement et la sécurité du service.",
       "Les cookies optionnels d'analyse ou de marketing nécessitent une évaluation et, lorsque la loi l'exige, un consentement préalable à leur activation.",
@@ -787,11 +790,26 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.16';
+const RETEA_VERSION = 'v3.17';
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
 const GDPR_ORIGIN = 'https://gdpr.aiventure.ro';
+// v3.17 Microsoft Clarity: official tag (once per page) + bridge that sends the visitor's choice from the AiVenture banner.
+// Without consent Clarity runs cookieless (no _clck/_clsk); with consent it sets its cookies. Change the ID here only.
+const CLARITY_ID = 'zpdrkbhu2x';
+const CLARITY_MARK = 'clarity.ms/tag/';
+const clarityTag = () => '<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};'
+  + 't=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);'
+  + '})(window,document,"clarity","script","' + CLARITY_ID + '");</script>'
+  + '<script>(function(){function s(c){if(!c||!window.clarity)return;window.clarity("consentv2",{ad_Storage:c.marketing?"granted":"denied",analytics_Storage:c.analytics?"granted":"denied"});}'
+  + 'window.addEventListener("aiv:consent",function(e){s(e.detail);});if(window.aivConsent)s(window.aivConsent);})();</script>';
+const withClarity = (html, stats) => {
+  if (html.includes(CLARITY_MARK)) return html;               // already on the page (ex. pasted by hand): never twice
+  if (!/<\/head>/i.test(html)) return html;
+  if (stats) stats.clarity = 1;
+  return html.replace(/<\/head>/i, () => clarityTag() + '</head>');
+};
 const ORG_TYPES = new Set(['Organization', 'Corporation', 'LocalBusiness', 'ProfessionalService', 'OnlineBusiness']);
 const isAiventureOrg = (n) => {
   if (!n || typeof n !== 'object' || Array.isArray(n)) return false;
@@ -883,6 +901,7 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
   const orgLd = '<script type="application/ld+json" id="aiventure-org">' +
     JSON.stringify({ '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
   if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => orgLd + '</head>');
+  html = withClarity(html, stats);
   // 3. visible text (legal spellings)
   const before = html.length;
   html = html.replace(/P(ă|a|&#259;)durea Pustnicul\b/g, 'P$1durea Pustnicu').replace(/PĂDUREA PUSTNICUL\b/g, 'PĂDUREA PUSTNICU')
@@ -950,7 +969,7 @@ function cleanVat(html, stats, path) {
 }
 const gdprTags = (host) => '<script src="' + GDPR_ORIGIN + '/gdpr.js" data-site="' + host + '" data-lang="auto" data-accent="#f5c518" data-privacy-url="/legal/#privacy" defer></script>'
   + '<script src="' + GDPR_ORIGIN + '/stats.js" data-site="' + host + '" data-scope="all" defer></script>';
-const withGdpr = (html, host) => html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => gdprTags(host) + '</body>');
+const withGdpr = (html, host) => withClarity(html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => gdprTags(host) + '</body>'));
 async function retea(request, env, host) {
   if (request.headers.get(LOOP_GUARD)) return fetch(request); // our own sub-request came back through the route
   const headers = new Headers(request.headers);
@@ -966,13 +985,13 @@ async function retea(request, env, host) {
   try { html = await res.text(); } catch (e) { return fetch(request); }
   try {
     const firm = await loadFirm(env, host);
-    const stats = { org: 0, offer: 0, dropped: 0, text: 0, vat: 0, footer: 0, gdpr: 0 };
+    const stats = { org: 0, offer: 0, dropped: 0, text: 0, vat: 0, footer: 0, gdpr: 0, clarity: 0 };
     const u = new URL(request.url);
     let out = retouchHtml(html, host, firm, stats, 'https://' + host + u.pathname);
     if (VAT_CLEAN_HOSTS.has(host)) out = cleanVat(out, stats, u.pathname);
     const h = new Headers(res.headers);
     h.delete('content-length'); h.delete('content-encoding');
-    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' vat=' + stats.vat + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr);
+    h.set('X-AiVenture-Retea', RETEA_VERSION + ' org=' + stats.org + ' offer=' + stats.offer + ' dropped=' + stats.dropped + ' text=' + stats.text + ' vat=' + stats.vat + ' footer=' + stats.footer + ' gdpr=' + stats.gdpr + ' clarity=' + stats.clarity);
     return new Response(out, { status: 200, headers: h });
   } catch (e) {
     return new Response(html, res);
