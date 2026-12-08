@@ -1,5 +1,7 @@
 /* ===================================================================
    AIVENTURE GDPR CONSENT WORKER — shared across all sites
+   v1.6 · 2026-12-08 — stats.js adds a live network counter line just above the footer on every page that has no
+        [data-aiv-stats] widget: visits · unique visitors · audits + date/time of the reading (Europe/Bucharest), RO/EN/FR.
    v1.5 · 2026-12-08 — Microsoft Clarity (single network project zpdrkbhu2x) loaded by gdpr.js on every page
         that does not already have it (aiventure.ro has its own, from the site middleware; network pages served by
         aiventure-legal-worker have it in <head>). Without consent Clarity runs cookieless; the banner choice is sent
@@ -442,8 +444,42 @@ function buildStatsScript() {
         });
       }).catch(function(){});
   }
-  if (document.readyState !== 'loading') renderWidgets();
-  else document.addEventListener('DOMContentLoaded', renderWidgets);
+  /* v1.6 — linia de contor live, chiar deasupra footer-ului (doar unde pagina nu are deja un contor) */
+  var BAR_TXT = {
+    ro: { v: 'vizite', u: 'vizitatori unici', a: 'audituri', net: 'în rețeaua AiVenture', at: 'actualizat la', loc: 'ro-RO' },
+    en: { v: 'visits', u: 'unique visitors', a: 'audits', net: 'across the AiVenture network', at: 'updated', loc: 'en-GB' },
+    fr: { v: 'visites', u: 'visiteurs uniques', a: 'audits', net: 'sur le réseau AiVenture', at: 'mis à jour le', loc: 'fr-FR' }
+  };
+  function renderBar(){
+    if (document.querySelector('[data-aiv-stats]') || document.getElementById('aiv-stats-bar')) return;
+    var lg = (document.documentElement.lang || 'en').slice(0,2).toLowerCase();
+    var T = BAR_TXT[lg] || BAR_TXT.en;
+    fetch(WORKER_ORIGIN + '/stats/summary?scope=' + encodeURIComponent(SCOPE))
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        if (!s || !s.pageviews || document.getElementById('aiv-stats-bar')) return;
+        var n = function(x){ return Number(x || 0).toLocaleString(T.loc); };
+        var now = new Date();
+        var when;
+        try {
+          when = now.toLocaleString(T.loc, { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        } catch(e){ when = now.toISOString().slice(0,16).replace('T',' '); }
+        var bar = document.createElement('div');
+        bar.id = 'aiv-stats-bar';
+        bar.setAttribute('role', 'note');
+        bar.style.cssText = 'display:block;clear:both;text-align:center;font-size:13px;line-height:1.6;padding:10px 16px;margin:0;opacity:.85;';
+        bar.innerHTML = '<strong>' + n(s.pageviews) + '</strong> ' + T.v + ' · <strong>' + n(s.uniqueVisitors) + '</strong> ' + T.u
+          + ' · <strong>' + n(s.auditsRun) + '</strong> ' + T.a + ' — ' + T.net
+          + ' · <time datetime="' + now.toISOString() + '">' + T.at + ' ' + when + '</time>';
+        var footers = document.querySelectorAll('footer');
+        var anchor = footers.length ? footers[footers.length - 1] : document.getElementById('aiventure-legal-strip');
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(bar, anchor);
+        else document.body.appendChild(bar);
+      }).catch(function(){});
+  }
+  function boot(){ renderWidgets(); renderBar(); }
+  if (document.readyState !== 'loading') boot();
+  else document.addEventListener('DOMContentLoaded', boot);
 })();`;
 }
 

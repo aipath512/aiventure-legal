@@ -10,6 +10,7 @@ Sursa unică a paginii juridice `/legal/` (RO, EN, FR), cu 14 documente ca secț
 ## aiventure-gdpr (folder `gdpr/`)
 - Codul Worker-ului `aiventure-gdpr` (banner GDPR, contor `stats.js`, panoul `/dashboard`, injector pe rutele `domeniu/*`) stă în `gdpr/worker.js`.
 - La merge pe `main`, `.github/workflows/gdpr-deploy.yml` publică **doar codul**; KV, secrete, rute, domeniul `gdpr.aiventure.ro` și cron-ul rămân cum sunt în Cloudflare.
+- v1.6 (2026-12-08): linie de contor live (vizite · vizitatori unici · audituri, rețea) deasupra footer-ului pe toate paginile, cu data și ora citirii.
 - v1.5 (2026-12-08): Clarity `zpdrkbhu2x` încărcat din `gdpr.js` pe paginile care nu îl au deja (nu pe aiventure.ro, care îl are din middleware).
 
 ## Versiuni
