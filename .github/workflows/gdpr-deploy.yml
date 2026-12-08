@@ -1,0 +1,41 @@
+name: Deploy aiventure-gdpr (doar codul)
+# Publică NUMAI codul din gdpr/worker.js în Worker-ul existent aiventure-gdpr.
+# Legăturile (GDPR_KV), secretele (CRON_SECRET), rutele, domeniul gdpr.aiventure.ro și cron-ul rămân neatinse:
+# API-ul /content înlocuiește doar codul, spre deosebire de wrangler deploy.
+on:
+  push:
+    branches: [main]
+    paths: ["gdpr/**", ".github/workflows/gdpr-deploy.yml"]
+  workflow_dispatch:
+jobs:
+  deploy-gdpr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verifică sintaxa
+        run: node --check gdpr/worker.js
+      - name: Publică doar codul
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          RES=$(curl -s -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/aiventure-gdpr/content" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F 'metadata={"main_module":"worker.js"};type=application/json' \
+            -F "worker.js=@gdpr/worker.js;type=application/javascript+module")
+          echo "$RES" | jq '{success, errors}'
+          test "$(echo "$RES" | jq -r '.success')" = "true"
+      - name: Verificare live
+        run: |
+          sleep 20
+          curl -s "https://gdpr.aiventure.ro/gdpr.js?v=$GITHUB_SHA" | grep -q 'zpdrkbhu2x'
+          echo "gdpr.js live conține Clarity zpdrkbhu2x"
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://gdpr.aiventure.ro/stats.js)" = "200"
+          echo "stats.js OK"
