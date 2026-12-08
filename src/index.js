@@ -404,7 +404,7 @@ const ORG_NODE = {
     { '@type': 'PropertyValue', propertyID: 'ONRC', value: 'J2025016406000' }
   ],
   address: { '@type': 'PostalAddress', streetAddress: 'Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5', addressLocality: 'București', addressRegion: 'Sector 1', postalCode: '014044', addressCountry: 'RO' },
-  sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/', 'https://www.sortlist.com/agency/aiventure-s-r-l', 'https://techbehemoths.com/company/aiventure-srl', 'https://www.goodfirms.co/company/aiventure-srl', 'https://clutch.co/profile/aiventure-srl']
+  sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/', 'https://www.sortlist.com/agency/aiventure-s-r-l', 'https://techbehemoths.com/company/aiventure-srl', 'https://www.goodfirms.co/company/ai-venture-srl', 'https://clutch.co/profile/aiventure-srl', 'https://termene.ro/firma/51415878-AIVENTURE-SRL', 'https://listafirme.ro/aiventure-srl-51415878/', 'https://firmealert.ro/firma/aiventure-srl-ee4sj0']
 };
 // v3.16: references (single source = identity master .referinte); fallback below if the master does not answer
 let REF = {
@@ -417,9 +417,12 @@ let REF = {
   directoare: [
     { nume: 'Sortlist', url: 'https://www.sortlist.com/agency/aiventure-s-r-l', stare: 'live' },
     { nume: 'TechBehemoths', url: 'https://techbehemoths.com/company/aiventure-srl', stare: 'live' },
-    { nume: 'GoodFirms', url: 'https://www.goodfirms.co/company/aiventure-srl', stare: 'live' },
+    { nume: 'GoodFirms', url: 'https://www.goodfirms.co/company/ai-venture-srl', stare: 'live' },
     { nume: 'Clutch', url: 'https://clutch.co/profile/aiventure-srl', stare: 'live' },
-    { nume: 'Crunchbase', url: 'https://www.crunchbase.com/organization/aiventure-s-r-l', stare: 'live' }
+    { nume: 'Crunchbase', url: 'https://www.crunchbase.com/organization/aiventure-s-r-l', stare: 'live' },
+    { nume: 'Termene.ro', url: 'https://termene.ro/firma/51415878-AIVENTURE-SRL', stare: 'live' },
+    { nume: 'ListaFirme.ro', url: 'https://listafirme.ro/aiventure-srl-51415878/', stare: 'live' },
+    { nume: 'FirmeAlert.ro', url: 'https://firmealert.ro/firma/aiventure-srl-ee4sj0', stare: 'live' }
   ],
   retele_sociale: [
     { nume: 'LinkedIn', url: 'https://www.linkedin.com/company/aiventure-se/' },
@@ -790,7 +793,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.17';
+const RETEA_VERSION = 'v3.18'; // v3.18 2026-12-09: GoodFirms URL corectat (ai-venture-srl) + Termene.ro, ListaFirme.ro, FirmeAlert.ro in sameAs/directoare
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
