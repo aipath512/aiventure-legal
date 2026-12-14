@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.20 - 2026-12-14 (v3.20: footer — the founder's LinkedIn is labelled 'LinkedIn personal', distinct from the company 'LinkedIn' under Rețele)
 // LEGAL + RETEA WORKER v3.19 - 2026-12-14 (v3.19: footer 'Publicații' shows each publication's own short title — was 'TR-001' on every DOI, so zenodo.25105697 (CUM ALEGE AI? v0.2.5) carried TR-001's name)
 // LEGAL + RETEA WORKER v3.17 - 2026-12-08 (v3.17: Microsoft Clarity (project zpdrkbhu2x) injected once in <head> on every network page and on /legal/; consent passed to Clarity via consentv2 from the AiVenture GDPR banner (analytics -> analytics_Storage, marketing -> ad_Storage); cookie policy RO/EN/FR mentions Clarity)
 // LEGAL + RETEA WORKER v3.16 - 2026-12-07 (v3.16: footer gets a third row 'Referințe' read from identity master .referinte: founder/author, books, publications, directories, social networks, /despre/ + /presa/; directories + ORCID added to Organization sameAs)
@@ -760,9 +761,9 @@ function stripHTML(lang, firm) {
 
 // v3.16 third row of the shared footer: references (founder/author, books, publications, directories, networks).
 const REF_UI = {
-  ro: { titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
-  en: { titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
-  fr: { titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
+  ro: { li_personal: 'LinkedIn personal', titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
+  en: { li_personal: 'Personal LinkedIn', titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
+  fr: { li_personal: 'LinkedIn personnel', titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
 };
 function refsStripRow(lang) {
   const t = REF_UI[lang] || REF_UI.en, R = REF || {};
@@ -777,7 +778,7 @@ function refsStripRow(lang) {
   const P = R.pagini || {};
   return '<style>#aiventure-refs{margin:14px 0 0!important;padding-top:12px!important;border-top:1px solid #303b48!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px 22px!important;font:13px/1.7 Arial,sans-serif!important;color:#b9c7d8!important}#aiventure-refs b{color:#fff!important;font-weight:700!important}#aiventure-refs a{color:#b9c7d8!important;text-decoration:none!important}#aiventure-refs a:hover{color:#fff!important;text-decoration:underline!important}</style>'
     + '<div id="aiventure-refs" aria-label="' + escapeHtml(t.titlu) + '">'
-    + grp(t.fond, [A(F.pagina_autor, F.nume || 'Dan Ionescu'), A(F.orcid, 'ORCID'), A(F.linkedin, 'LinkedIn')])
+    + grp(t.fond, [A(F.pagina_autor, F.nume || 'Dan Ionescu'), A(F.orcid, 'ORCID'), A(F.linkedin, t.li_personal)])
     + grp(t.carti, books) + grp(t.pub, pubs) + grp(t.dir, dirs) + grp(t.ret, nets)
     + grp('AiVenture', [A(P.despre, t.despre), A(P.presa, t.presa)])
     + '</div>';
