@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.22 - 2026-12-14 · sesiunea 0008H (v3.22: the founder's name is no longer shown in the shared footer — it stays on the /despre/ page and in schema.org; footer keeps books, publications, directories, networks; personal LinkedIn labelled 'LinkedIn (fondator)')
 // LEGAL + RETEA WORKER v3.21 - 2026-12-14 · sesiunea 0008H (v3.21: schema.org graph = Organization + Person (Founder & CEO) + Books + Zenodo publications, author ↔ @reverse.author; footer shows 'Dan Ionescu — Founder & CEO'; LinkedIn 138484430 + showcase 112224768 in sameAs)
 // LEGAL + RETEA WORKER v3.20 - 2026-12-14 (v3.20: footer — the founder's LinkedIn is labelled 'LinkedIn personal', distinct from the company 'LinkedIn' under Rețele)
 // LEGAL + RETEA WORKER v3.19 - 2026-12-14 (v3.19: footer 'Publicații' shows each publication's own short title — was 'TR-001' on every DOI, so zenodo.25105697 (CUM ALEGE AI? v0.2.5) carried TR-001's name)
@@ -784,9 +785,9 @@ function stripHTML(lang, firm) {
 
 // v3.16 third row of the shared footer: references (founder/author, books, publications, directories, networks).
 const REF_UI = {
-  ro: { li_personal: 'LinkedIn personal', titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
-  en: { li_personal: 'Personal LinkedIn', titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
-  fr: { li_personal: 'LinkedIn personnel', titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
+  ro: { fondator: 'fondator', li_personal: 'LinkedIn personal', titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
+  en: { fondator: 'founder', li_personal: 'Personal LinkedIn', titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
+  fr: { fondator: 'fondateur', li_personal: 'LinkedIn personnel', titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
 };
 function refsStripRow(lang) {
   const t = REF_UI[lang] || REF_UI.en, R = REF || {};
@@ -797,11 +798,10 @@ function refsStripRow(lang) {
   const pubLabel = (p) => p.eticheta || (/TR-001/.test(p.titlu || '') ? 'TR-001' : String(p.titlu || '').split(' — ')[0] + (p.versiune ? ' v' + p.versiune : ''));
   const pubs = (R.publicatii || []).map(p => A(p.url, (p.editor ? p.editor.split(' ')[0] + ' — ' : '') + pubLabel(p)));
   const dirs = (R.directoare || []).filter(d => d && d.url && d.stare === 'live').map(d => A(d.url, d.nume));
-  const nets = (R.retele_sociale || []).filter(n => n && n.url && !/whatsapp/i.test(n.nume)).map(n => A(n.url, n.nume.replace(/ \(firmă\)/, '')));
+  const nets = (R.retele_sociale || []).filter(n => n && n.url && !/whatsapp/i.test(n.nume)).map(n => A(n.url, n.nume.replace(/ \(firmă\)/, '').replace(/ \(Dan Ionescu\)/, ' (' + t.fondator + ')')));
   const P = R.pagini || {};
   return '<style>#aiventure-refs{margin:14px 0 0!important;padding-top:12px!important;border-top:1px solid #303b48!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px 22px!important;font:13px/1.7 Arial,sans-serif!important;color:#b9c7d8!important}#aiventure-refs b{color:#fff!important;font-weight:700!important}#aiventure-refs a{color:#b9c7d8!important;text-decoration:none!important}#aiventure-refs a:hover{color:#fff!important;text-decoration:underline!important}</style>'
     + '<div id="aiventure-refs" aria-label="' + escapeHtml(t.titlu) + '">'
-    + grp(t.fond, [A(F.pagina_autor, (F.nume || 'Dan Ionescu') + (F.rol_scurt ? ' — ' + F.rol_scurt : '')), A(F.orcid, 'ORCID'), A(F.linkedin, t.li_personal)])
     + grp(t.carti, books) + grp(t.pub, pubs) + grp(t.dir, dirs) + grp(t.ret, nets)
     + grp('AiVenture', [A(P.despre, t.despre), A(P.presa, t.presa)])
     + '</div>';
