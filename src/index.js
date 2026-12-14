@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.19 - 2026-12-14 (v3.19: footer 'Publicații' shows each publication's own short title — was 'TR-001' on every DOI, so zenodo.25105697 (CUM ALEGE AI? v0.2.5) carried TR-001's name)
 // LEGAL + RETEA WORKER v3.17 - 2026-12-08 (v3.17: Microsoft Clarity (project zpdrkbhu2x) injected once in <head> on every network page and on /legal/; consent passed to Clarity via consentv2 from the AiVenture GDPR banner (analytics -> analytics_Storage, marketing -> ad_Storage); cookie policy RO/EN/FR mentions Clarity)
 // LEGAL + RETEA WORKER v3.16 - 2026-12-07 (v3.16: footer gets a third row 'Referințe' read from identity master .referinte: founder/author, books, publications, directories, social networks, /despre/ + /presa/; directories + ORCID added to Organization sameAs)
 // LEGAL + RETEA WORKER v3.15 - 2026-12-07 (v3.15: public e-mail per domain: contact@aiventure.ro everywhere, contact@5thelement.ai only on 5thelement.ai — decision D13)
@@ -769,7 +770,8 @@ function refsStripRow(lang) {
   const grp = (label, items) => { const x = items.filter(Boolean); return x.length ? '<span class="aiv-ref-g"><b>' + escapeHtml(label) + ':</b> ' + x.join(' · ') + '</span>' : ''; };
   const F = R.fondator_autor || {};
   const books = (R.carti || []).map(b => b && b.url ? A(b.url, (b.titlu_scurt || b.titlu || '').split(':')[0] + (b.stare === 'live' ? '' : ' (' + t.curand + (b.isbn ? ', ISBN ' + b.isbn : '') + ')')) : '');
-  const pubs = (R.publicatii || []).map(p => A(p.url, (p.editor ? p.editor.split(' ')[0] + ' — ' : '') + 'TR-001'));
+  const pubLabel = (p) => p.eticheta || (/TR-001/.test(p.titlu || '') ? 'TR-001' : String(p.titlu || '').split(' — ')[0] + (p.versiune ? ' v' + p.versiune : ''));
+  const pubs = (R.publicatii || []).map(p => A(p.url, (p.editor ? p.editor.split(' ')[0] + ' — ' : '') + pubLabel(p)));
   const dirs = (R.directoare || []).filter(d => d && d.url && d.stare === 'live').map(d => A(d.url, d.nume));
   const nets = (R.retele_sociale || []).filter(n => n && n.url && !/whatsapp/i.test(n.nume)).map(n => A(n.url, n.nume.replace(/ \(firmă\)/, '')));
   const P = R.pagini || {};
