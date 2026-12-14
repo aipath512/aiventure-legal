@@ -1,3 +1,4 @@
+// LEGAL + RETEA WORKER v3.21 - 2026-12-14 · sesiunea 0008H (v3.21: schema.org graph = Organization + Person (Founder & CEO) + Books + Zenodo publications, author ↔ @reverse.author; footer shows 'Dan Ionescu — Founder & CEO'; LinkedIn 138484430 + showcase 112224768 in sameAs)
 // LEGAL + RETEA WORKER v3.20 - 2026-12-14 (v3.20: footer — the founder's LinkedIn is labelled 'LinkedIn personal', distinct from the company 'LinkedIn' under Rețele)
 // LEGAL + RETEA WORKER v3.19 - 2026-12-14 (v3.19: footer 'Publicații' shows each publication's own short title — was 'TR-001' on every DOI, so zenodo.25105697 (CUM ALEGE AI? v0.2.5) carried TR-001's name)
 // LEGAL + RETEA WORKER v3.17 - 2026-12-08 (v3.17: Microsoft Clarity (project zpdrkbhu2x) injected once in <head> on every network page and on /legal/; consent passed to Clarity via consentv2 from the AiVenture GDPR banner (analytics -> analytics_Storage, marketing -> ad_Storage); cookie policy RO/EN/FR mentions Clarity)
@@ -438,6 +439,25 @@ let REF = {
 };
 const IDENTITY_URL = 'https://raw.githubusercontent.com/aipath512/aiventure-identity/main/identitate/aiventure-identity.json';
 let orgLoadedAt = 0;
+// v3.21 · sesiunea 0008H: Person (fondatorul) + lucrările lui, din masterul de identitate; relații author ↔ @reverse.author
+const PERSON_ID = 'https://aiventure.ro/autor/dan-ionescu/#person';
+let EXTRA_NODES = [];
+function buildPersonWorks(I) {
+  const R = (I && I.referinte) || {}, FA = R.fondator_autor || {}, works = [];
+  for (const c of R.carti || []) if (c && c.url && c.stare === 'live') works.push({ '@type': 'Book', '@id': c.url + '#book', name: c.titlu, url: c.url, author: { '@id': PERSON_ID },
+    publisher: { '@type': 'Organization', name: c.editor || 'Amazon KDP' }, isbn: c.isbn || undefined, datePublished: c.data || undefined,
+    bookFormat: /paperback/i.test(c.format || '') ? 'https://schema.org/Paperback' : 'https://schema.org/EBook',
+    identifier: c.asin ? { '@type': 'PropertyValue', propertyID: 'ASIN', value: c.asin } : undefined });
+  for (const x of R.publicatii || []) if (x && x.url && x.stare === 'live') works.push({ '@type': /preprint/i.test(x.tip || '') ? 'ScholarlyArticle' : 'Report', '@id': x.url, name: x.titlu, url: x.url,
+    author: { '@id': PERSON_ID }, publisher: { '@type': 'Organization', name: x.editor || 'Zenodo' }, datePublished: x.data || undefined, version: x.versiune || undefined,
+    identifier: x.doi ? { '@type': 'PropertyValue', propertyID: 'DOI', value: x.doi } : undefined });
+  const person = { '@type': 'Person', '@id': PERSON_ID, name: FA.nume || 'Dan Ionescu', alternateName: FA.nume_fr || 'Dan Ionesco', url: FA.pagina_autor || undefined,
+    jobTitle: FA.rol || 'Founder & CEO — AiVenture S.R.L.', knowsAbout: FA.domenii || undefined, worksFor: { '@id': ORG_NODE['@id'] },
+    identifier: { '@type': 'PropertyValue', propertyID: 'ORCID', value: '0009-0002-5498-1046' },
+    sameAs: [FA.orcid, FA.linkedin, FA.amazon_autor].filter(Boolean), '@reverse': { author: works.map((w) => ({ '@id': w['@id'] })) } };
+  const clean = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o; };
+  EXTRA_NODES = [clean(person), ...works.map(clean)];
+}
 async function refreshOrg() {
   if (Date.now() - orgLoadedAt < 600000) return;
   orgLoadedAt = Date.now();
@@ -459,6 +479,9 @@ async function refreshOrg() {
       address: { '@type': 'PostalAddress', streetAddress: s.strada, addressLocality: s.localitate, addressRegion: s.sector, postalCode: s.cod_postal, addressCountry: s.tara || 'RO' },
       sameAs: ['https://aiventure.ro/', p.linkedin_firma, p.linkedin_showcase, p.crunchbase, p.facebook, p.x, p.youtube, p.medium, p.reddit].filter(Boolean)
     };
+    node.founder = { '@id': PERSON_ID };
+    for (const u of [p.linkedin_firma_2, p.linkedin_showcase_2]) if (u && !node.sameAs.includes(u)) node.sameAs.push(u);
+    buildPersonWorks(I);
     const R = I.referinte;
     if (R && Array.isArray(R.directoare)) {
       REF = R;
@@ -778,7 +801,7 @@ function refsStripRow(lang) {
   const P = R.pagini || {};
   return '<style>#aiventure-refs{margin:14px 0 0!important;padding-top:12px!important;border-top:1px solid #303b48!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px 22px!important;font:13px/1.7 Arial,sans-serif!important;color:#b9c7d8!important}#aiventure-refs b{color:#fff!important;font-weight:700!important}#aiventure-refs a{color:#b9c7d8!important;text-decoration:none!important}#aiventure-refs a:hover{color:#fff!important;text-decoration:underline!important}</style>'
     + '<div id="aiventure-refs" aria-label="' + escapeHtml(t.titlu) + '">'
-    + grp(t.fond, [A(F.pagina_autor, F.nume || 'Dan Ionescu'), A(F.orcid, 'ORCID'), A(F.linkedin, t.li_personal)])
+    + grp(t.fond, [A(F.pagina_autor, (F.nume || 'Dan Ionescu') + (F.rol_scurt ? ' — ' + F.rol_scurt : '')), A(F.orcid, 'ORCID'), A(F.linkedin, t.li_personal)])
     + grp(t.carti, books) + grp(t.pub, pubs) + grp(t.dir, dirs) + grp(t.ret, nets)
     + grp('AiVenture', [A(P.despre, t.despre), A(P.presa, t.presa)])
     + '</div>';
@@ -905,7 +928,7 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
     return '<script' + attrs + '>' + fixed.replace(/</g, '\\u003c') + '</script>';
   });
   const orgLd = '<script type="application/ld+json" id="aiventure-org">' +
-    JSON.stringify({ '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
+    JSON.stringify(EXTRA_NODES.length ? { '@context': 'https://schema.org', '@graph': [ORG_NODE, ...EXTRA_NODES] } : { '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
   if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => orgLd + '</head>');
   html = withClarity(html, stats);
   // 3. visible text (legal spellings)
