@@ -553,7 +553,31 @@ async function handleInjection(request, host) {
   if (!contentType.includes('text/html')) return originResponse;
 
   const stripHtml = STRIP_HOSTS.includes(host) ? await getStrip(host) : '';
-  return new HTMLRewriter()
+  let stamp = '';
+  if (host === 'aiventure.ro' && request.method === 'GET' && originResponse.status === 200) {
+    try {
+      const sitemap = await fetch('https://aiventure-k5w.pages.dev/sitemap.xml', { redirect: 'manual' });
+      if (sitemap.ok) {
+        const xml = await sitemap.text();
+        const norm = u => new URL(u).pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '') || '/';
+        for (const entry of xml.match(/<url(?:\s[^>]*)?>[\s\S]*?<\/url>/gi) || []) {
+          const loc = entry.match(/<loc>\s*([^<]+)\s*<\/loc>/i)?.[1]?.trim();
+          if (!loc || new URL(loc).hostname !== host || norm(loc) !== norm(request.url)) continue;
+          const value = entry.match(/<lastmod>\s*([^<]+)\s*<\/lastmod>/i)?.[1]?.trim() || '';
+          if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/.test(value) && Number.isFinite(Date.parse(value))) stamp = value;
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+  const rewriter = new HTMLRewriter();
+  if (stamp) {
+    const path = new URL(request.url).pathname;
+    const label = path.startsWith('/en/') ? 'Last updated' : path.startsWith('/fr/') ? 'Dernière mise à jour' : 'Ultima actualizare';
+    rewriter.on('#aiv-lastmod', { element(el) { el.remove(); } });
+    rewriter.on('body', { element(el) { el.prepend('<div id="aiv-lastmod" style="display:block;text-align:right;padding:8px 16px;font:12px/1.5 system-ui,sans-serif;overflow-wrap:anywhere">'+label+': <time datetime="'+stamp+'">'+stamp+'</time></div>', {html:true}); } });
+  }
+  return rewriter
     .on('body', new ScriptInjector(host, 'https://gdpr.aiventure.ro', stripHtml))
     .transform(originResponse);
 }
