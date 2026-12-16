@@ -429,7 +429,7 @@ let REF = {
     { nume: 'FirmeAlert.ro', url: 'https://firmealert.ro/firma/aiventure-srl-ee4sj0', stare: 'live' }
   ],
   retele_sociale: [
-    { nume: 'LinkedIn', url: 'https://www.linkedin.com/company/aiventure-se/' },
+    { nume: 'LinkedIn AiVenture', url: 'https://www.linkedin.com/company/107338970/' },
     { nume: 'YouTube', url: 'https://www.youtube.com/@AIVenture-q8u' },
     { nume: 'X', url: 'https://x.com/aipath512' },
     { nume: 'Facebook', url: 'https://www.facebook.com/people/Aiventure/61573220584246/' },
