@@ -574,9 +574,9 @@ async function handleInjection(request, host) {
   if (stamp) {
     const path = new URL(request.url).pathname;
     const displayStamp = stamp.includes('T') ? new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(stamp)) : stamp;
-    const label = path.startsWith('/en/') ? 'Last updated' : path.startsWith('/fr/') ? 'Dernière mise à jour' : 'Ultima actualizare';
+    const label = path.startsWith('/en/') ? 'Last updated' : path.startsWith('/fr/') ? 'Dernière mise à jour' : 'Actualizat la';
     rewriter.on('#aiv-lastmod', { element(el) { el.remove(); } });
-    rewriter.on('body', { element(el) { el.prepend('<div id="aiv-lastmod" style="display:block;text-align:right;padding:8px 16px;font:12px/1.5 system-ui,sans-serif;overflow-wrap:anywhere">'+label+': <time datetime="'+stamp+'">'+displayStamp+'</time></div>', {html:true}); } });
+    rewriter.on('header.aiv-global-header', { element(el) { el.after('<div id="aiv-lastmod" style="display:block;text-align:right;padding:2px 16px;font:12px/1.5 system-ui,sans-serif;overflow-wrap:anywhere">'+label+': <time datetime="'+stamp+'">'+displayStamp+'</time></div>', {html:true}); } });
   }
   return rewriter
     .on('body', new ScriptInjector(host, 'https://gdpr.aiventure.ro', stripHtml))
