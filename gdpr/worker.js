@@ -1,5 +1,6 @@
 /* ===================================================================
    AIVENTURE GDPR CONSENT WORKER — shared across all sites
+   v1.6 · 2026-12-20 — legal strip language follows the page path (/en/ → EN, /fr/ → FR) on aiventure.ro and 5thelement.ai.
    v1.5 · 2026-12-08 — Microsoft Clarity (single network project zpdrkbhu2x) loaded by gdpr.js on every page
         that does not already have it (aiventure.ro has its own, from the site middleware; network pages served by
         aiventure-legal-worker have it in <head>). Without consent Clarity runs cookieless; the banner choice is sent
@@ -479,9 +480,10 @@ const DEFAULT_SITE_CONFIG = { accent: '#f5c518', privacy: '/' };
 const STRIP_HOSTS = ['aiventure.ro', '5thelement.ai'];
 const STRIP_MARKER = 'aiventure-legal-strip';
 
-async function getStrip(host) {
+async function getStrip(host, lang) {
   try {
-    const r = await fetch('https://firmsfinder.eu/legal/strip.html?host=' + encodeURIComponent(host));
+    // v1.6: limba liniei legale urmează limba paginii (/en/ → en, /fr/ → fr), nu doar domeniul
+    const r = await fetch('https://firmsfinder.eu/legal/strip.html?host=' + encodeURIComponent(host) + (lang ? '&lang=' + lang : ''));
     if (!r.ok) return '';
     const t = await r.text();
     return t.includes(STRIP_MARKER) ? t : '';
@@ -552,7 +554,9 @@ async function handleInjection(request, host) {
   const contentType = originResponse.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) return originResponse;
 
-  const stripHtml = STRIP_HOSTS.includes(host) ? await getStrip(host) : '';
+  const pagePath = new URL(request.url).pathname;
+  const pageLang = pagePath.startsWith('/en/') ? 'en' : pagePath.startsWith('/fr/') ? 'fr' : '';
+  const stripHtml = STRIP_HOSTS.includes(host) ? await getStrip(host, pageLang) : '';
   let stamp = '';
   if (host === 'aiventure.ro' && request.method === 'GET' && originResponse.status === 200) {
     try {
