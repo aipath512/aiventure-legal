@@ -1,3 +1,7 @@
+// LEGAL + RETEA WORKER v3.22 - 2026-12-14 · sesiunea 0008H (v3.22: the founder's name is no longer shown in the shared footer — it stays on the /despre/ page and in schema.org; footer keeps books, publications, directories, networks; personal LinkedIn labelled 'LinkedIn (fondator)')
+// LEGAL + RETEA WORKER v3.21 - 2026-12-14 · sesiunea 0008H (v3.21: schema.org graph = Organization + Person (Founder & CEO) + Books + Zenodo publications, author ↔ @reverse.author; footer shows 'Dan Ionescu — Founder & CEO'; LinkedIn 138484430 + showcase 112224768 in sameAs)
+// LEGAL + RETEA WORKER v3.20 - 2026-12-14 (v3.20: footer — the founder's LinkedIn is labelled 'LinkedIn personal', distinct from the company 'LinkedIn' under Rețele)
+// LEGAL + RETEA WORKER v3.19 - 2026-12-14 (v3.19: footer 'Publicații' shows each publication's own short title — was 'TR-001' on every DOI, so zenodo.25105697 (CUM ALEGE AI? v0.2.5) carried TR-001's name)
 // LEGAL + RETEA WORKER v3.17 - 2026-12-08 (v3.17: Microsoft Clarity (project zpdrkbhu2x) injected once in <head> on every network page and on /legal/; consent passed to Clarity via consentv2 from the AiVenture GDPR banner (analytics -> analytics_Storage, marketing -> ad_Storage); cookie policy RO/EN/FR mentions Clarity)
 // LEGAL + RETEA WORKER v3.16 - 2026-12-07 (v3.16: footer gets a third row 'Referințe' read from identity master .referinte: founder/author, books, publications, directories, social networks, /despre/ + /presa/; directories + ORCID added to Organization sameAs)
 // LEGAL + RETEA WORKER v3.15 - 2026-12-07 (v3.15: public e-mail per domain: contact@aiventure.ro everywhere, contact@5thelement.ai only on 5thelement.ai — decision D13)
@@ -404,7 +408,7 @@ const ORG_NODE = {
     { '@type': 'PropertyValue', propertyID: 'ONRC', value: 'J2025016406000' }
   ],
   address: { '@type': 'PostalAddress', streetAddress: 'Drumul Pădurea Pustnicu nr. 141C, Corp A, Etaj 2, Ap. 5', addressLocality: 'București', addressRegion: 'Sector 1', postalCode: '014044', addressCountry: 'RO' },
-  sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/', 'https://www.sortlist.com/agency/aiventure-s-r-l', 'https://techbehemoths.com/company/aiventure-srl', 'https://www.goodfirms.co/company/aiventure-srl', 'https://clutch.co/profile/aiventure-srl']
+  sameAs: ['https://aiventure.ro/', 'https://www.linkedin.com/company/107338970', 'https://www.linkedin.com/showcase/5thelement-ai/', 'https://www.crunchbase.com/organization/aiventure-s-r-l', 'https://www.facebook.com/people/Aiventure/61573220584246/', 'https://x.com/aipath512', 'https://www.youtube.com/@AIVenture-q8u', 'https://medium.com/@aipath512', 'https://www.reddit.com/user/AiVentureRO/', 'https://www.sortlist.com/agency/aiventure-s-r-l', 'https://techbehemoths.com/company/aiventure-srl', 'https://www.goodfirms.co/company/ai-venture-srl', 'https://clutch.co/profile/aiventure-srl', 'https://termene.ro/firma/51415878-AIVENTURE-SRL', 'https://listafirme.ro/aiventure-srl-51415878/', 'https://firmealert.ro/firma/aiventure-srl-ee4sj0']
 };
 // v3.16: references (single source = identity master .referinte); fallback below if the master does not answer
 let REF = {
@@ -417,12 +421,15 @@ let REF = {
   directoare: [
     { nume: 'Sortlist', url: 'https://www.sortlist.com/agency/aiventure-s-r-l', stare: 'live' },
     { nume: 'TechBehemoths', url: 'https://techbehemoths.com/company/aiventure-srl', stare: 'live' },
-    { nume: 'GoodFirms', url: 'https://www.goodfirms.co/company/aiventure-srl', stare: 'live' },
+    { nume: 'GoodFirms', url: 'https://www.goodfirms.co/company/ai-venture-srl', stare: 'live' },
     { nume: 'Clutch', url: 'https://clutch.co/profile/aiventure-srl', stare: 'live' },
-    { nume: 'Crunchbase', url: 'https://www.crunchbase.com/organization/aiventure-s-r-l', stare: 'live' }
+    { nume: 'Crunchbase', url: 'https://www.crunchbase.com/organization/aiventure-s-r-l', stare: 'live' },
+    { nume: 'Termene.ro', url: 'https://termene.ro/firma/51415878-AIVENTURE-SRL', stare: 'live' },
+    { nume: 'ListaFirme.ro', url: 'https://listafirme.ro/aiventure-srl-51415878/', stare: 'live' },
+    { nume: 'FirmeAlert.ro', url: 'https://firmealert.ro/firma/aiventure-srl-ee4sj0', stare: 'live' }
   ],
   retele_sociale: [
-    { nume: 'LinkedIn', url: 'https://www.linkedin.com/company/aiventure-se/' },
+    { nume: 'LinkedIn AiVenture', url: 'https://www.linkedin.com/company/107338970/' },
     { nume: 'YouTube', url: 'https://www.youtube.com/@AIVenture-q8u' },
     { nume: 'X', url: 'https://x.com/aipath512' },
     { nume: 'Facebook', url: 'https://www.facebook.com/people/Aiventure/61573220584246/' },
@@ -433,6 +440,25 @@ let REF = {
 };
 const IDENTITY_URL = 'https://raw.githubusercontent.com/aipath512/aiventure-identity/main/identitate/aiventure-identity.json';
 let orgLoadedAt = 0;
+// v3.21 · sesiunea 0008H: Person (fondatorul) + lucrările lui, din masterul de identitate; relații author ↔ @reverse.author
+const PERSON_ID = 'https://aiventure.ro/autor/dan-ionescu/#person';
+let EXTRA_NODES = [];
+function buildPersonWorks(I) {
+  const R = (I && I.referinte) || {}, FA = R.fondator_autor || {}, works = [];
+  for (const c of R.carti || []) if (c && c.url && c.stare === 'live') works.push({ '@type': 'Book', '@id': c.url + '#book', name: c.titlu, url: c.url, author: { '@id': PERSON_ID },
+    publisher: { '@type': 'Organization', name: c.editor || 'Amazon KDP' }, isbn: c.isbn || undefined, datePublished: c.data || undefined,
+    bookFormat: /paperback/i.test(c.format || '') ? 'https://schema.org/Paperback' : 'https://schema.org/EBook',
+    identifier: c.asin ? { '@type': 'PropertyValue', propertyID: 'ASIN', value: c.asin } : undefined });
+  for (const x of R.publicatii || []) if (x && x.url && x.stare === 'live') works.push({ '@type': /preprint/i.test(x.tip || '') ? 'ScholarlyArticle' : 'Report', '@id': x.url, name: x.titlu, url: x.url,
+    author: { '@id': PERSON_ID }, publisher: { '@type': 'Organization', name: x.editor || 'Zenodo' }, datePublished: x.data || undefined, version: x.versiune || undefined,
+    identifier: x.doi ? { '@type': 'PropertyValue', propertyID: 'DOI', value: x.doi } : undefined });
+  const person = { '@type': 'Person', '@id': PERSON_ID, name: FA.nume || 'Dan Ionescu', alternateName: FA.nume_fr || 'Dan Ionesco', url: FA.pagina_autor || undefined,
+    jobTitle: FA.rol || 'Founder & CEO — AiVenture S.R.L.', knowsAbout: FA.domenii || undefined, worksFor: { '@id': ORG_NODE['@id'] },
+    identifier: { '@type': 'PropertyValue', propertyID: 'ORCID', value: '0009-0002-5498-1046' },
+    sameAs: [FA.orcid, FA.linkedin, FA.amazon_autor].filter(Boolean), '@reverse': { author: works.map((w) => ({ '@id': w['@id'] })) } };
+  const clean = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o; };
+  EXTRA_NODES = [clean(person), ...works.map(clean)];
+}
 async function refreshOrg() {
   if (Date.now() - orgLoadedAt < 600000) return;
   orgLoadedAt = Date.now();
@@ -454,6 +480,9 @@ async function refreshOrg() {
       address: { '@type': 'PostalAddress', streetAddress: s.strada, addressLocality: s.localitate, addressRegion: s.sector, postalCode: s.cod_postal, addressCountry: s.tara || 'RO' },
       sameAs: ['https://aiventure.ro/', p.linkedin_firma, p.linkedin_showcase, p.crunchbase, p.facebook, p.x, p.youtube, p.medium, p.reddit].filter(Boolean)
     };
+    node.founder = { '@id': PERSON_ID };
+    for (const u of [p.linkedin_firma_2, p.linkedin_showcase_2]) if (u && !node.sameAs.includes(u)) node.sameAs.push(u);
+    buildPersonWorks(I);
     const R = I.referinte;
     if (R && Array.isArray(R.directoare)) {
       REF = R;
@@ -756,9 +785,9 @@ function stripHTML(lang, firm) {
 
 // v3.16 third row of the shared footer: references (founder/author, books, publications, directories, networks).
 const REF_UI = {
-  ro: { titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
-  en: { titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
-  fr: { titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
+  ro: { fondator: 'fondator', li_personal: 'LinkedIn personal', titlu: 'Referințe', fond: 'Fondator și autor', carti: 'Cărți', pub: 'Publicații', dir: 'Directoare', ret: 'Rețele', despre: 'Despre', presa: 'Presă', curand: 'în curs de publicare' },
+  en: { fondator: 'founder', li_personal: 'Personal LinkedIn', titlu: 'References', fond: 'Founder & author', carti: 'Books', pub: 'Publications', dir: 'Directories', ret: 'Social', despre: 'About', presa: 'Press', curand: 'forthcoming' },
+  fr: { fondator: 'fondateur', li_personal: 'LinkedIn personnel', titlu: 'Références', fond: 'Fondateur et auteur', carti: 'Livres', pub: 'Publications', dir: 'Annuaires', ret: 'Réseaux', despre: 'À propos', presa: 'Presse', curand: 'à paraître' }
 };
 function refsStripRow(lang) {
   const t = REF_UI[lang] || REF_UI.en, R = REF || {};
@@ -766,13 +795,13 @@ function refsStripRow(lang) {
   const grp = (label, items) => { const x = items.filter(Boolean); return x.length ? '<span class="aiv-ref-g"><b>' + escapeHtml(label) + ':</b> ' + x.join(' · ') + '</span>' : ''; };
   const F = R.fondator_autor || {};
   const books = (R.carti || []).map(b => b && b.url ? A(b.url, (b.titlu_scurt || b.titlu || '').split(':')[0] + (b.stare === 'live' ? '' : ' (' + t.curand + (b.isbn ? ', ISBN ' + b.isbn : '') + ')')) : '');
-  const pubs = (R.publicatii || []).map(p => A(p.url, (p.editor ? p.editor.split(' ')[0] + ' — ' : '') + 'TR-001'));
+  const pubLabel = (p) => p.eticheta || (/TR-001/.test(p.titlu || '') ? 'TR-001' : String(p.titlu || '').split(' — ')[0] + (p.versiune ? ' v' + p.versiune : ''));
+  const pubs = (R.publicatii || []).map(p => A(p.url, (p.editor ? p.editor.split(' ')[0] + ' — ' : '') + pubLabel(p)));
   const dirs = (R.directoare || []).filter(d => d && d.url && d.stare === 'live').map(d => A(d.url, d.nume));
-  const nets = (R.retele_sociale || []).filter(n => n && n.url && !/whatsapp/i.test(n.nume)).map(n => A(n.url, n.nume.replace(/ \(firmă\)/, '')));
+  const nets = (R.retele_sociale || []).filter(n => n && n.url && !/whatsapp/i.test(n.nume)).map(n => A(n.url, n.nume.replace(/ \(firmă\)/, '').replace(/ \(Dan Ionescu\)/, ' (' + t.fondator + ')')));
   const P = R.pagini || {};
   return '<style>#aiventure-refs{margin:14px 0 0!important;padding-top:12px!important;border-top:1px solid #303b48!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px 22px!important;font:13px/1.7 Arial,sans-serif!important;color:#b9c7d8!important}#aiventure-refs b{color:#fff!important;font-weight:700!important}#aiventure-refs a{color:#b9c7d8!important;text-decoration:none!important}#aiventure-refs a:hover{color:#fff!important;text-decoration:underline!important}</style>'
     + '<div id="aiventure-refs" aria-label="' + escapeHtml(t.titlu) + '">'
-    + grp(t.fond, [A(F.pagina_autor, F.nume || 'Dan Ionescu'), A(F.orcid, 'ORCID'), A(F.linkedin, 'LinkedIn')])
     + grp(t.carti, books) + grp(t.pub, pubs) + grp(t.dir, dirs) + grp(t.ret, nets)
     + grp('AiVenture', [A(P.despre, t.despre), A(P.presa, t.presa)])
     + '</div>';
@@ -790,7 +819,7 @@ function aiactStripRow(lang) {
 // =====================================================================================
 // v3.0 RETEA: one pass over every HTML page of a network domain
 // =====================================================================================
-const RETEA_VERSION = 'v3.17';
+const RETEA_VERSION = 'v3.18'; // v3.18 2026-12-09: GoodFirms URL corectat (ai-venture-srl) + Termene.ro, ListaFirme.ro, FirmeAlert.ro in sameAs/directoare
 const ORG_ID = ORG_NODE['@id'];
 const LOOP_GUARD = 'x-aiv-retea-pass';
 const MAX_HTML = 3000000;
@@ -899,7 +928,7 @@ function retouchHtml(html, host, firm, stats, pageUrl) {
     return '<script' + attrs + '>' + fixed.replace(/</g, '\\u003c') + '</script>';
   });
   const orgLd = '<script type="application/ld+json" id="aiventure-org">' +
-    JSON.stringify({ '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
+    JSON.stringify(EXTRA_NODES.length ? { '@context': 'https://schema.org', '@graph': [ORG_NODE, ...EXTRA_NODES] } : { '@context': 'https://schema.org', ...ORG_NODE }).replace(/</g, '\\u003c') + '</script>';
   if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, () => orgLd + '</head>');
   html = withClarity(html, stats);
   // 3. visible text (legal spellings)

@@ -1,7 +1,8 @@
 /* ===================================================================
    AIVENTURE GDPR CONSENT WORKER — shared across all sites
-   v1.6 · 2026-12-08 — stats.js adds a live network counter line just above the footer on every page that has no
+   v1.7 · 2026-12-20 — stats.js adds a live network counter line just above the footer on every page that has no
         [data-aiv-stats] widget: visits · unique visitors · audits + date/time of the reading (Europe/Bucharest), RO/EN/FR.
+   v1.6 · 2026-12-20 — legal strip language follows the page path (/en/ → EN, /fr/ → FR) on aiventure.ro and 5thelement.ai.
    v1.5 · 2026-12-08 — Microsoft Clarity (single network project zpdrkbhu2x) loaded by gdpr.js on every page
         that does not already have it (aiventure.ro has its own, from the site middleware; network pages served by
         aiventure-legal-worker have it in <head>). Without consent Clarity runs cookieless; the banner choice is sent
@@ -515,9 +516,10 @@ const DEFAULT_SITE_CONFIG = { accent: '#f5c518', privacy: '/' };
 const STRIP_HOSTS = ['aiventure.ro', '5thelement.ai'];
 const STRIP_MARKER = 'aiventure-legal-strip';
 
-async function getStrip(host) {
+async function getStrip(host, lang) {
   try {
-    const r = await fetch('https://firmsfinder.eu/legal/strip.html?host=' + encodeURIComponent(host));
+    // v1.6: limba liniei legale urmează limba paginii (/en/ → en, /fr/ → fr), nu doar domeniul
+    const r = await fetch('https://firmsfinder.eu/legal/strip.html?host=' + encodeURIComponent(host) + (lang ? '&lang=' + lang : ''));
     if (!r.ok) return '';
     const t = await r.text();
     return t.includes(STRIP_MARKER) ? t : '';
@@ -588,8 +590,35 @@ async function handleInjection(request, host) {
   const contentType = originResponse.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) return originResponse;
 
-  const stripHtml = STRIP_HOSTS.includes(host) ? await getStrip(host) : '';
-  return new HTMLRewriter()
+  const pagePath = new URL(request.url).pathname;
+  const pageLang = pagePath.startsWith('/en/') ? 'en' : pagePath.startsWith('/fr/') ? 'fr' : '';
+  const stripHtml = STRIP_HOSTS.includes(host) ? await getStrip(host, pageLang) : '';
+  let stamp = '';
+  if (host === 'aiventure.ro' && request.method === 'GET' && originResponse.status === 200) {
+    try {
+      const sitemap = await fetch('https://aiventure-k5w.pages.dev/sitemap.xml', { redirect: 'manual' });
+      if (sitemap.ok) {
+        const xml = await sitemap.text();
+        const norm = u => new URL(u).pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '') || '/';
+        for (const entry of xml.match(/<url(?:\s[^>]*)?>[\s\S]*?<\/url>/gi) || []) {
+          const loc = entry.match(/<loc>\s*([^<]+)\s*<\/loc>/i)?.[1]?.trim();
+          if (!loc || new URL(loc).hostname !== host || norm(loc) !== norm(request.url)) continue;
+          const value = entry.match(/<lastmod>\s*([^<]+)\s*<\/lastmod>/i)?.[1]?.trim() || '';
+          if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/.test(value) && Number.isFinite(Date.parse(value))) stamp = value;
+          break;
+        }
+      }
+    } catch (_) {}
+  }
+  const rewriter = new HTMLRewriter();
+  if (stamp) {
+    const path = new URL(request.url).pathname;
+    const displayStamp = stamp.includes('T') ? new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(stamp)) : stamp;
+    const label = path.startsWith('/en/') ? 'Last updated' : path.startsWith('/fr/') ? 'Dernière mise à jour' : 'Actualizat';
+    rewriter.on('#aiv-lastmod', { element(el) { el.remove(); } });
+    rewriter.on('body > header', { element(el) { el.after('<div id="aiv-lastmod" style="display:block;text-align:right;padding:2px 16px;font:12px/1.5 system-ui,sans-serif;overflow-wrap:anywhere">'+label+': <time datetime="'+stamp+'">'+displayStamp+'</time></div>', {html:true}); } });
+  }
+  return rewriter
     .on('body', new ScriptInjector(host, 'https://gdpr.aiventure.ro', stripHtml))
     .transform(originResponse);
 }
