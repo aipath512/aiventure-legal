@@ -1,7 +1,7 @@
 /* ===================================================================
    AIVENTURE GDPR CONSENT WORKER — shared across all sites
    v1.7 · 2026-12-20 — stats.js adds a live network counter line just above the footer on every page that has no
-        [data-aiv-stats] widget: visits · unique visitors · audits + date/time of the reading (Europe/Bucharest), RO/EN/FR.
+        [data-aiv-stats] widget: visits · unique visitors · audits + date/time of the reading (Europe/Bucharest, „citit la”), RO/EN/FR.
    v1.6 · 2026-12-20 — legal strip language follows the page path (/en/ → EN, /fr/ → FR) on aiventure.ro and 5thelement.ai.
    v1.5 · 2026-12-08 — Microsoft Clarity (single network project zpdrkbhu2x) loaded by gdpr.js on every page
         that does not already have it (aiventure.ro has its own, from the site middleware; network pages served by
@@ -447,9 +447,9 @@ function buildStatsScript() {
   }
   /* v1.6 — linia de contor live, chiar deasupra footer-ului (doar unde pagina nu are deja un contor) */
   var BAR_TXT = {
-    ro: { v: 'vizite', u: 'vizitatori unici', a: 'audituri', net: 'în rețeaua AiVenture', at: 'actualizat la', loc: 'ro-RO' },
-    en: { v: 'visits', u: 'unique visitors', a: 'audits', net: 'across the AiVenture network', at: 'updated', loc: 'en-GB' },
-    fr: { v: 'visites', u: 'visiteurs uniques', a: 'audits', net: 'sur le réseau AiVenture', at: 'mis à jour le', loc: 'fr-FR' }
+    ro: { v: 'vizite', u: 'vizitatori unici', a: 'audituri', net: 'în rețeaua AiVenture', at: 'citit la', loc: 'ro-RO' },
+    en: { v: 'visits', u: 'unique visitors', a: 'audits', net: 'across the AiVenture network', at: 'read at', loc: 'en-GB' },
+    fr: { v: 'visites', u: 'visiteurs uniques', a: 'audits', net: 'sur le réseau AiVenture', at: 'relevé le', loc: 'fr-FR' }
   };
   function renderBar(){
     if (document.querySelector('[data-aiv-stats]') || document.getElementById('aiv-stats-bar')) return;
